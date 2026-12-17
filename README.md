@@ -1,6 +1,6 @@
 # MELTS Website
 
-A visual-first prototype for the student-led MELTS interdisciplinary learning initiative.
+The GitHub Pages entry point is `index.html`, a static version of the Flask app's welcome screen. Its destination buttons open the static marketing content in `explore.html`.
 
 ## Stage 1
 
@@ -21,15 +21,18 @@ The current implementation includes:
 
 ```text
 MELTS/
-├── index.html   # Page structure and content
-├── styles.css   # Design system, responsive layouts, and animations
-├── app.js       # Navigation, reveal effects, and world interactions
-└── README.md
+├── index.html       # GitHub Pages welcome screen
+├── explore.html     # Static marketing content
+├── styles.css       # Static marketing page styles
+├── app.js           # Static marketing page interactions
+├── app.py           # Flask application
+├── templates/       # Flask page templates
+└── static/          # Flask styles, scripts, and image assets
 ```
 
-## Technology Choice
+## Static Site and Flask App
 
-Stage 1 uses dependency-free HTML, CSS, and JavaScript so the prototype can run without a package manager or build step. As interaction and data needs grow, the same structure can move to React or another component framework without changing the visual direction.
+GitHub Pages serves static files only. It displays the welcome screen and marketing content but cannot run the database-backed Flask routes. To use registration, profiles, admin tools, and other Flask features, run `app.py` on a Python-capable web host.
 
 ## Run Locally
 
