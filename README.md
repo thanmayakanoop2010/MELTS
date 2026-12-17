@@ -22,6 +22,7 @@ The current implementation includes:
 ```text
 MELTS/
 ├── index.html       # GitHub Pages welcome screen
+├── about.html       # Standalone GitHub Pages About page
 ├── explore.html     # Static marketing content
 ├── styles.css       # Static marketing page styles
 ├── app.js           # Static marketing page interactions

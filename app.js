@@ -1,3 +1,7 @@
+if (window.location.hash === '#about') {
+  window.location.replace('about.html');
+}
+
 const menuButton = document.querySelector('.menu-button');
 const navigation = document.querySelector('.main-nav');
 
