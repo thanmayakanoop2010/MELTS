@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#05030a">
+  <meta name="description" content="Explore a MELTS division and its career pathways.">
+  <title>MELTS | Division</title>
+  <link rel="icon" type="image/png" href="static/melts-logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="static/styles.css">
+  <link rel="stylesheet" href="static/cosmic-theme.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand-wrap">
+      <a class="brand" href="index.html"><img class="melts-wordmark" src="static/melts-wordmark.png" alt="MELTS"></a>
+    </div>
+    <nav class="main-nav" id="main-nav" aria-label="Primary navigation">
+      <a href="index.html">Home</a>
+      <a href="about.html">About</a>
+      <a href="explore.html" aria-current="page">Explore</a>
+      <a href="team.html">Our Team</a>
+      <a href="impact.html">Impact</a>
+      <a href="workshops.html">Workshops</a>
+    </nav>
+    <button class="menu-button" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="main-nav">
+      <span></span><span></span>
+    </button>
+    <div class="user-actions">
+      <a class="button button-secondary" href="account.html#login">Login</a>
+      <a class="button button-primary" href="account.html#register">Register</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-shell narrow-page" id="division-not-found" hidden>
+      <p class="eyebrow">division</p>
+      <h1>Division not found</h1>
+      <p class="page-intro">Choose one of the MELTS fields from the Explore page.</p>
+      <a class="button button-secondary" href="explore.html">Back to Explore</a>
+    </section>
+
+    <section class="page-shell narrow-page" id="division-content" hidden>
+      <p class="eyebrow" id="division-name"></p>
+      <h1 id="division-headline"></h1>
+      <p class="page-intro" id="division-summary"></p>
+      <p class="static-page-notice">This is a static snapshot. Career information shows MELTS sample profiles; presentations, activities, photos, and recent updates from the Flask database are not available on GitHub Pages.</p>
+
+      <nav class="department-explore-grid" aria-label="Explore division sections">
+        <a href="#careers">Career Exploration</a>
+        <a href="#presentations">Presentations</a>
+        <a href="#activities">Hands-on Activities</a>
+        <a href="#gallery">Photo Gallery</a>
+      </nav>
+
+      <section id="careers" class="department-content-section">
+        <div class="section-header">
+          <div><p class="eyebrow">career exploration</p><h2>What could you become?</h2></div>
+        </div>
+        <div class="card-grid two-col" id="career-cards"></div>
+      </section>
+
+      <section id="presentations" class="department-content-section">
+        <div class="section-header">
+          <div><p class="eyebrow">workshops &amp; presentations</p><h2>Learning presentations</h2></div>
+        </div>
+        <p class="static-page-notice">Presentation files are served from the Flask app and are not included in this static copy.</p>
+      </section>
+
+      <section id="activities" class="department-content-section">
+        <div class="section-header">
+          <div><p class="eyebrow">hands-on activities</p><h2>Try it yourself</h2></div>
+        </div>
+        <p class="static-page-notice">Activity records are served from the Flask app and are not included in this static copy.</p>
+      </section>
+
+      <section id="gallery" class="department-content-section">
+        <div class="section-header">
+          <div><p class="eyebrow">photo gallery</p><h2>Moments from MELTS</h2></div>
+        </div>
+        <p class="static-page-notice">Gallery photos are served from the Flask app and are not included in this static copy.</p>
+      </section>
+
+      <a class="button button-secondary" href="explore.html">Back to Explore</a>
+    </section>
+    <noscript><p class="static-page-notice page-shell">Enable JavaScript to view this static division page.</p></noscript>
+  </main>
+
+  <footer class="site-footer">
+    <div>
+      <a class="brand brand-small" href="index.html"><img class="melts-wordmark melts-wordmark-footer" src="static/melts-wordmark.png" alt="MELTS"></a>
+      <p>Medicine • Engineering • Law • Technology • Science</p>
+    </div>
+    <div class="footer-pages">
+      <a href="about.html">About</a>
+      <a href="team.html">Our Team</a>
+      <a href="impact.html">Impact</a>
+      <a href="workshops.html">Workshops</a>
+    </div>
+  </footer>
+  <script src="static/division-page.js"></script>
+  <script src="static/app.js"></script>
+</body>
+</html>

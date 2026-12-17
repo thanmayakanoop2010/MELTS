@@ -130,6 +130,15 @@ small {
   color: var(--muted);
 }
 
+.static-page-notice {
+  padding: .85rem 1rem;
+  border: 1px solid rgba(207, 187, 255, .24);
+  border-radius: 14px;
+  background: rgba(24, 18, 38, .72);
+  color: var(--muted);
+  line-height: 1.65;
+}
+
 .page-shell {
   max-width: 1180px;
   margin: 0 auto;

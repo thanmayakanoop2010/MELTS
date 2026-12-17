@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#05030a">
+  <meta name="description" content="Account access information for the static MELTS website.">
+  <title>MELTS | Account access</title>
+  <link rel="icon" type="image/png" href="static/melts-logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="static/styles.css">
+  <link rel="stylesheet" href="static/cosmic-theme.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand-wrap">
+      <a class="brand" href="index.html"><img class="melts-wordmark" src="static/melts-wordmark.png" alt="MELTS"></a>
+    </div>
+    <nav class="main-nav" id="main-nav" aria-label="Primary navigation">
+      <a href="index.html">Home</a>
+      <a href="about.html">About</a>
+      <a href="explore.html">Explore</a>
+      <a href="team.html">Our Team</a>
+      <a href="impact.html">Impact</a>
+      <a href="workshops.html">Workshops</a>
+    </nav>
+    <button class="menu-button" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="main-nav">
+      <span></span><span></span>
+    </button>
+    <div class="user-actions">
+      <a class="button button-secondary" href="#login">Login</a>
+      <a class="button button-primary" href="#register">Register</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-shell narrow-page">
+      <p class="eyebrow">account access</p>
+      <h1>Accounts are not available on GitHub Pages</h1>
+      <p class="page-intro">This website is a static copy. It cannot verify accounts, save registrations, or connect to the MELTS database. Login and registration require the MELTS Flask app running on a Python host.</p>
+      <div class="card-grid two-col">
+        <article class="info-card" id="login">
+          <h2>Login</h2>
+          <p>Signing in is unavailable on this static website. Use a hosted version of the Flask app to access your MELTS account.</p>
+        </article>
+        <article class="info-card" id="register">
+          <h2>Register</h2>
+          <p>Account registration is unavailable on this static website. A Flask host is required to create and store accounts.</p>
+        </article>
+      </div>
+      <a class="button button-secondary" href="explore.html">Back to Explore</a>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div>
+      <a class="brand brand-small" href="index.html"><img class="melts-wordmark melts-wordmark-footer" src="static/melts-wordmark.png" alt="MELTS"></a>
+      <p>Medicine • Engineering • Law • Technology • Science</p>
+    </div>
+    <div class="footer-pages">
+      <a href="about.html">About</a>
+      <a href="team.html">Our Team</a>
+      <a href="impact.html">Impact</a>
+      <a href="workshops.html">Workshops</a>
+    </div>
+  </footer>
+  <script src="static/app.js"></script>
+</body>
+</html>
