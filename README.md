@@ -23,7 +23,11 @@ The current implementation includes:
 MELTS/
 ├── index.html       # GitHub Pages welcome screen
 ├── about.html       # Standalone GitHub Pages About page
-├── explore.html     # Static marketing content
+├── explore.html     # Standalone MELTS divisions page
+├── team.html        # Standalone Our Team page
+├── impact.html      # Standalone Impact page
+├── workshops.html   # Standalone Workshops page
+├── universe.html    # Legacy interactive MELTS Universe experience
 ├── styles.css       # Static marketing page styles
 ├── app.js           # Static marketing page interactions
 ├── app.py           # Flask application

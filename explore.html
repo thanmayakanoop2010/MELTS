@@ -1,268 +1,88 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#05030a">
-  <meta name="description" content="MELTS connects Medicine, Engineering, Law, Technology, and Science through curiosity-led learning.">
-  <title>MELTS | Curiosity Starts Here</title>
+  <meta name="description" content="Explore the five MELTS fields: Medicine, Engineering, Law, Technology, and Science.">
+  <title>MELTS | Explore</title>
+  <link rel="icon" type="image/png" href="static/melts-logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="static/styles.css">
   <link rel="stylesheet" href="static/cosmic-theme.css">
+  <script>
+    if (window.location.hash === "#about") window.location.replace("about.html");
+  </script>
 </head>
 <body>
-  <header class="site-header" id="top">
-    <a class="brand" href="index.html" aria-label="MELTS home">
-      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span>MELTS</span>
-    </a>
+  <header class="site-header">
+    <div class="brand-wrap">
+      <a class="brand" href="index.html"><img class="melts-wordmark" src="static/melts-wordmark.png" alt="MELTS"></a>
+    </div>
     <nav class="main-nav" id="main-nav" aria-label="Primary navigation">
-      <a class="active" href="index.html">Home</a>
+      <a href="index.html">Home</a>
       <a href="about.html">About</a>
-      <a href="#universe">Explore</a>
-      <a href="#involved">Our Team</a>
-      <a href="#programs">Impact</a>
-      <a href="#involved">Login</a>
+      <a href="explore.html" aria-current="page">Explore</a>
+      <a href="team.html">Our Team</a>
+      <a href="impact.html">Impact</a>
+      <a href="workshops.html">Workshops</a>
     </nav>
-    <button class="menu-button" aria-expanded="false" aria-controls="main-nav" aria-label="Open navigation">
+    <button class="menu-button" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="main-nav">
       <span></span><span></span>
     </button>
   </header>
 
   <main>
-    <section class="universe-hero" id="home">
-      <div class="universe-sky" aria-hidden="true">
-        <span class="star star-one">✦</span>
-        <span class="star star-two">✦</span>
-        <span class="star star-three">✦</span>
-        <span class="cloud cloud-one"></span>
-        <span class="cloud cloud-two"></span>
+    <section class="page-shell">
+      <div class="section-header">
+        <p class="eyebrow">our divisions</p>
+        <h1>The MELTS fields</h1>
       </div>
-      <div class="universe-heading reveal">
-        <p class="eyebrow"><span>Welcome, explorer!</span> The MELTS Universe</p>
-        <h1>Choose your<br><em>next adventure.</em></h1>
-      </div>
-
-      <div class="universe-map reveal" id="universe" aria-label="Interactive MELTS world map">
-        <div class="map-path path-one"></div>
-        <div class="map-path path-two"></div>
-        <div class="map-path path-three"></div>
-
-        <a class="map-destination headquarters" href="about.html">
-          <span class="destination-icon">⌂</span>
-          <span class="destination-label"><small>Start here</small>MELTS HQ</span>
-        </a>
-
-        <a class="map-destination medicine" href="#departments">
-          <span class="destination-icon">+</span>
-          <span class="destination-label"><small>Island 1</small>Medicine</span>
-        </a>
-        <a class="map-destination engineering" href="#departments">
-          <span class="destination-icon">⚙</span>
-          <span class="destination-label"><small>Island 2</small>Engineering</span>
-        </a>
-        <a class="map-destination law" href="#departments">
-          <span class="destination-icon">§</span>
-          <span class="destination-label"><small>Island 3</small>Law</span>
-        </a>
-        <a class="map-destination technology" href="#departments">
-          <span class="destination-icon">&lt;/&gt;</span>
-          <span class="destination-label"><small>Island 4</small>Technology</span>
-        </a>
-        <a class="map-destination science" href="#departments">
-          <span class="destination-icon">✣</span>
-          <span class="destination-label"><small>Island 5</small>Science</span>
-        </a>
-
-        <a class="map-destination team" href="#involved">
-          <span class="destination-icon">★</span>
-          <span class="destination-label"><small>Meet us</small>Team HQ</span>
-        </a>
-        <a class="map-destination workshops" href="#programs">
-          <span class="destination-icon">▣</span>
-          <span class="destination-label"><small>Learn</small>Workshop Center</span>
-        </a>
-        <a class="map-destination impact" href="#programs">
-          <span class="destination-icon">◉</span>
-          <span class="destination-label"><small>Discover</small>Impact Observatory</span>
-        </a>
-        <a class="map-destination join" href="#involved">
-          <span class="destination-icon">→</span>
-          <span class="destination-label"><small>Take part</small>Join MELTS</span>
-        </a>
-
-        <div class="map-mascot" aria-label="MELTS guide mascot">
-          <div class="mascot-face"><i></i><i></i><b></b></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="ticker" aria-label="MELTS fields">
-      <div class="ticker-track">
-        <span>Medicine</span><b>✦</b><span>Engineering</span><b>✦</b><span>Law</span><b>✦</b><span>Technology</span><b>✦</b><span>Science</span><b>✦</b>
-        <span>Medicine</span><b>✦</b><span>Engineering</span><b>✦</b><span>Law</span><b>✦</b><span>Technology</span><b>✦</b><span>Science</span><b>✦</b>
-      </div>
-    </section>
-
-    <section class="departments section" id="departments">
-      <div class="section-heading reveal">
-        <div><p class="section-kicker">02 / The fields</p><h2 class="display-heading">Five paths.<br><em>One world.</em></h2></div>
-        <p>Every discipline offers a different lens. Together, they unlock bigger questions.</p>
-      </div>
-      <div class="department-grid">
-        <article class="department-card medicine reveal" tabindex="0">
-          <div class="card-top"><span>01</span><span class="card-icon">♡</span></div>
-          <div class="card-art anatomy-art"><i class="heart"></i><i class="cell"></i></div>
-          <h3>Medicine</h3><p>Anatomy, neuroscience, healthcare, public health, and medical innovation.</p>
-          <div class="topics"><span>Human body</span><span>Healthcare</span><span>Neuroscience</span></div>
-          <a href="#programs">Explore medicine <span>→</span></a>
+      <p class="page-intro">MELTS brings together five disciplines so learners can see how these fields connect in the real world. Each division is designed to help students grow with confidence, creativity, and purpose.</p>
+      <div class="card-grid five-up">
+        <article class="info-card" id="medicine">
+          <span class="badge badge-medicine">Medicine</span>
+          <h3>Health starts with understanding people.</h3>
+          <p>MELTS Medicine helps students explore care, problem solving, health systems, and the human story behind science.</p>
         </article>
-        <article class="department-card engineering reveal" tabindex="0">
-          <div class="card-top"><span>02</span><span class="card-icon">⌁</span></div>
-          <div class="card-art gear-art"><i></i><i></i><i></i></div>
-          <h3>Engineering</h3><p>Biomedical systems, mechanical design, creative problem-solving, and making.</p>
-          <div class="topics"><span>Prototyping</span><span>Design</span><span>Robotics</span></div>
-          <a href="#programs">Explore engineering <span>→</span></a>
+        <article class="info-card" id="engineering">
+          <span class="badge badge-engineering">Engineering</span>
+          <h3>Build smarter solutions for the real world.</h3>
+          <p>MELTS Engineering encourages students to design, test, iterate, and innovate through hands-on learning.</p>
         </article>
-        <article class="department-card law reveal" tabindex="0">
-          <div class="card-top"><span>03</span><span class="card-icon">§</span></div>
-          <div class="card-art scale-art"><i></i><i></i><i></i></div>
-          <h3>Law</h3><p>Legal systems, ethics, intellectual property, civic awareness, and regulation.</p>
-          <div class="topics"><span>Ethics</span><span>Rights</span><span>Policy</span></div>
-          <a href="#programs">Explore law <span>→</span></a>
+        <article class="info-card" id="law">
+          <span class="badge badge-law">Law</span>
+          <h3>Equity, rights, and civic leadership matter.</h3>
+          <p>MELTS Law introduces students to ethics, justice, policy, and how legal systems shape community life.</p>
         </article>
-        <article class="department-card technology reveal" tabindex="0">
-          <div class="card-top"><span>04</span><span class="card-icon">&lt;/&gt;</span></div>
-          <div class="card-art code-art"><i>01</i><i>&lt;&gt;</i><i>AI</i></div>
-          <h3>Technology</h3><p>Coding, computer science, AI, digital literacy, and emerging technologies.</p>
-          <div class="topics"><span>Coding</span><span>AI</span><span>Digital design</span></div>
-          <a href="#programs">Explore technology <span>→</span></a>
+        <article class="info-card" id="technology">
+          <span class="badge badge-technology">Technology</span>
+          <h3>Explore the tools shaping tomorrow.</h3>
+          <p>MELTS Technology blends coding, digital literacy, AI, and creativity to help students think critically in a digital world.</p>
         </article>
-        <article class="department-card science reveal" tabindex="0">
-          <div class="card-top"><span>05</span><span class="card-icon">✣</span></div>
-          <div class="card-art beaker-art"><i></i><i></i><i></i></div>
-          <h3>Science</h3><p>Biology, chemistry, physics, environmental science, and scientific discovery.</p>
-          <div class="topics"><span>Cells</span><span>Physics</span><span>Environment</span></div>
-          <a href="#programs">Explore science <span>→</span></a>
+        <article class="info-card" id="science">
+          <span class="badge badge-science">Science</span>
+          <h3>Ask bold questions and test ideas.</h3>
+          <p>MELTS Science supports discovery, experimentation, and exploration with a focus on evidence and curiosity.</p>
         </article>
       </div>
-    </section>
-
-    <section class="programs section" id="programs">
-      <div class="program-panel reveal">
-        <div class="program-copy">
-          <p class="section-kicker">03 / One month. Many lenses.</p>
-          <h2 class="display-heading">This month in MELTS</h2>
-          <div class="theme-label"><span>Monthly theme</span><strong>The Human Body</strong></div>
-          <p>Each month starts with one shared question. The five departments interpret it through their own disciplines in a planned workshop series.</p>
-          <a class="text-link" href="#involved">See the learning model <span>→</span></a>
-        </div>
-        <div class="theme-wheel" aria-label="Human body theme departments">
-          <div class="wheel-center"><span>THE</span><strong>HUMAN<br>BODY</strong></div>
-          <span class="wheel-node node-med">Heart</span><span class="wheel-node node-eng">Device</span><span class="wheel-node node-law">Rights</span><span class="wheel-node node-tech">AI</span><span class="wheel-node node-sci">Cells</span>
-        </div>
-      </div>
-    </section>
-
-    <section class="world section" id="world">
-      <div class="world-copy reveal">
-        <p class="section-kicker">04 / MELTS World</p>
-        <h2 class="display-heading">A little world for<br><em>big thinkers.</em></h2>
-        <p>Meet your jelly companion, explore a miniature house, complete learning challenges, and unlock new ways to discover.</p>
-        <a class="button button-primary" href="#world-preview">Enter MELTS World <span>→</span></a>
-      </div>
-      <div class="house-preview reveal" id="world-preview">
-        <div class="house-roof"></div>
-        <div class="house-grid">
-          <button class="room room-bedroom" data-room="Bedroom"><span>Customise</span></button>
-          <button class="room room-lab" data-room="Science Lab"><span>Experiment</span></button>
-          <button class="room room-library" data-room="Library"><span>Read & learn</span></button>
-          <button class="room room-innovation" data-room="Innovation Room"><span>Build & code</span></button>
-        </div>
-        <div class="preview-jelly"><div class="preview-face"><i></i><i></i><b></b></div></div>
-      </div>
-      <div class="room-toast" role="status" aria-live="polite"></div>
-    </section>
-
-    <section class="involved section" id="involved">
-      <div class="involved-card reveal">
-        <div><p class="section-kicker">05 / Get involved</p><h2 class="display-heading">Help build<br>the beginning.</h2></div>
-        <div class="involved-copy">
-          <p>MELTS is in its founding stage. We are developing a student-led team of leaders, educators, mentors, and volunteers who want to make interdisciplinary learning possible.</p>
-          <div class="role-list"><span>Central Leadership</span><span>Department Leaders</span><span>Student Educators</span><span>Mentors</span><span>Volunteers</span><span>Partners</span></div>
-          <a class="button button-dark" href="https://docs.google.com/forms/d/e/1FAIpQLScS8SYhYVrdwISIMxM93oic9aKYSBOKH-wkj5dwxfxQL2CMOw/viewform?usp=sharing" target="_blank" rel="noopener">Apply through Google Form <span>↗</span></a>
-        </div>
-      </div>
-    </section>
-
-    <section class="ask-melts section" id="ask-melts">
-      <div class="chat-heading reveal">
-        <div>
-          <p class="section-kicker">06 / Ask MELTS</p>
-          <h2 class="display-heading">Your curious<br><em>learning companion.</em></h2>
-        </div>
-        <div class="companion-status"><span></span><p><strong>Ask MELTS</strong><small>Prototype companion</small></p></div>
-      </div>
-
-      <div class="chat-layout reveal">
-        <aside class="chat-sidebar">
-          <div class="chat-jelly" aria-hidden="true">
-            <div class="chat-jelly-shine"></div>
-            <i class="chat-eye chat-eye-left"></i><i class="chat-eye chat-eye-right"></i><b class="chat-smile"></b>
-          </div>
-          <div class="grade-picker" role="group" aria-label="Choose explanation level">
-            <span>Reading level</span>
-            <button type="button" class="grade-button active" data-grade="elementary">Elementary</button>
-            <button type="button" class="grade-button" data-grade="middle">Middle</button>
-          </div>
-          <div class="suggested-prompts">
-            <span>Try asking</span>
-            <button type="button" data-question="How does the heart work?">How does the heart work?</button>
-            <button type="button" data-question="Give me an engineering challenge">Engineering challenge</button>
-            <button type="button" data-question="What is AI?">What is AI?</button>
-            <button type="button" data-question="Create a science quiz">Create a science quiz</button>
-            <button type="button" data-question="How can I contact MELTS?">Contact MELTS</button>
-          </div>
-        </aside>
-
-        <div class="chat-window">
-          <div class="chat-topbar"><div><span class="online-dot"></span><strong>Ask MELTS</strong></div><button type="button" class="clear-chat" aria-label="Clear conversation">Clear</button></div>
-          <div class="chat-messages" aria-live="polite">
-            <article class="message assistant-message">
-              <div class="message-avatar">M</div>
-              <div><p>Hi! I'm MELTS. Ask me a science question, engineering challenge, career idea, or quiz.</p></div>
-            </article>
-          </div>
-          <form class="chat-form">
-            <label class="sr-only" for="chat-input">Ask MELTS a question</label>
-            <input id="chat-input" name="question" maxlength="240" autocomplete="off" placeholder="Ask a question...">
-            <button type="submit" aria-label="Send question">↑</button>
-          </form>
-          <p class="chat-notice">Demo mode: responses are locally generated. A secure server connection is needed for real AI answers.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="partnerships section" id="partnerships">
-      <div class="partner-heading reveal"><p class="section-kicker">07 / Partnerships</p><h2 class="display-heading">Grow a learning<br><em>community together.</em></h2></div>
-      <div class="partner-list reveal">
-        <article><span>01</span><h3>Schools</h3><p>Explore interdisciplinary enrichment and future workshop models.</p></article>
-        <article><span>02</span><h3>Universities</h3><p>Connect students with mentors, educators, and academic pathways.</p></article>
-        <article><span>03</span><h3>Organizations</h3><p>Support age-appropriate learning, events, and community outreach.</p></article>
-        <article><span>04</span><h3>Companies</h3><p>Share real-world perspectives through talks, activities, and mentoring.</p></article>
-      </div>
-      <p class="partner-note">MELTS is currently building partnerships. Organizations shown here represent opportunity areas, not confirmed partnerships.</p>
     </section>
   </main>
 
-  <footer>
-    <a class="brand footer-brand" href="index.html"><span class="brand-mark"><i></i><i></i><i></i></span><span>MELTS</span></a>
-    <p>Medicine · Engineering · Law · Technology · Science</p>
-    <a href="#top">Back to top ↑</a>
+  <footer class="site-footer">
+    <div>
+      <a class="brand brand-small" href="index.html"><img class="melts-wordmark melts-wordmark-footer" src="static/melts-wordmark.png" alt="MELTS"></a>
+      <p>Medicine • Engineering • Law • Technology • Science</p>
+    </div>
+    <div class="footer-pages">
+      <a href="about.html">About</a>
+      <a href="team.html">Our Team</a>
+      <a href="impact.html">Impact</a>
+      <a href="workshops.html">Workshops</a>
+    </div>
   </footer>
-
-  <script src="app.js"></script>
+  <script src="static/app.js"></script>
 </body>
 </html>
