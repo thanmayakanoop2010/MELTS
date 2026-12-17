@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Access denied{% endblock %}
+{% block content %}
+<section class="page-shell narrow-page">
+  <p class="eyebrow">access denied</p>
+  <h1>You do not have permission to view this page.</h1>
+  <p>This area is restricted to authorized MELTS members. Please sign in with an approved role or contact an officer.</p>
+  <a class="button button-primary" href="{{ url_for('login') }}">Go to login</a>
+</section>
+{% endblock %}

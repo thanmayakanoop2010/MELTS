@@ -1,0 +1,17 @@
+{% macro member_avatar(member, size='medium') -%}
+  {% if member.avatar_mode == 'photo' and member.profile_image_url %}
+    <img class="member-avatar avatar-{{ size }}" src="{{ member.profile_image_url }}" alt="{{ member.first_name }} {{ member.last_name }}">
+  {% else %}
+    <span class="bubble-avatar avatar-{{ size }} skin-{{ member.avatar_skin or 'peach' }} hair-style-{{ member.avatar_hair_style or 'curls' }} hair-color-{{ member.avatar_hair_color or 'chestnut' }} eyes-{{ member.avatar_eye_color or 'brown' }} nose-{{ member.avatar_nose or 'soft' }} accessory-{{ member.avatar_accessory or 'none' }}" role="img" aria-label="{{ member.first_name }}'s character avatar">
+      <span class="bubble-avatar-shine"></span>
+      <span class="bubble-hair"><span class="bubble-hairline"></span></span>
+      <span class="bubble-face">
+        <span class="bubble-eye bubble-eye-left"></span>
+        <span class="bubble-eye bubble-eye-right"></span>
+        <span class="bubble-nose"></span>
+        <span class="bubble-mouth"></span>
+      </span>
+      <span class="bubble-accessory">{% if member.avatar_accessory == 'glasses' %}⌑{% elif member.avatar_accessory == 'bow' %}🎀{% elif member.avatar_accessory == 'crown' %}♕{% elif member.avatar_accessory == 'flower' %}✿{% elif member.avatar_accessory == 'star' %}✦{% endif %}</span>
+    </span>
+  {% endif %}
+{%- endmacro %}

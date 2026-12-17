@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}MELTS | Register{% endblock %}
+{% block content %}
+<section class="auth-shell">
+  <div class="auth-card wide-card">
+    <p class="eyebrow">Member registration</p>
+    <h1>Request MELTS access</h1>
+    <form method="post">
+      <div class="form-grid two-col">
+        <div>
+          <label for="first_name">First name</label>
+          <input type="text" id="first_name" name="first_name" required>
+        </div>
+        <div>
+          <label for="last_name">Last name</label>
+          <input type="text" id="last_name" name="last_name" required>
+        </div>
+      </div>
+
+      <label for="email">Email</label>
+      <input type="email" id="email" name="email" required>
+
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" required>
+
+      <label for="requested_role">Requested account type</label>
+      <select id="requested_role" name="requested_role">
+        <option value="officer">Officer</option>
+        <option value="department_member">Department Member</option>
+        <option value="social_media_manager">Social Media Manager</option>
+        <option value="student" selected>Student</option>
+        <option value="parent">Parent</option>
+      </select>
+
+      <label for="department">Department</label>
+      <input type="text" id="department" name="department" placeholder="Medicine, Technology, Science, etc.">
+
+      <label for="reason">Reason for requesting access</label>
+      <textarea id="reason" name="reason" rows="4" placeholder="Tell us why you need access to the MELTS internal portal."></textarea>
+
+      <button class="button button-primary full-width" type="submit">Submit request</button>
+    </form>
+    <p class="auth-link">Already have an account? <a href="{{ url_for('login') }}">Login</a></p>
+  </div>
+</section>
+{% endblock %}

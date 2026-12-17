@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}MELTS | Content Editor{% endblock %}
+{% block content %}
+<section class="page-shell">
+  <div class="section-header">
+    <p class="eyebrow">website editor</p>
+    <h1>Update the public MELTS pages</h1>
+  </div>
+
+  <form method="post" class="auth-card wide-card">
+    <div class="form-grid two-col">
+      <div>
+        <label for="about_title">About title</label>
+        <input id="about_title" name="about_title" value="{{ sections.get('about', {}).title or 'About MELTS' }}">
+      </div>
+      <div>
+        <label for="divisions_title">Divisions title</label>
+        <input id="divisions_title" name="divisions_title" value="{{ sections.get('divisions', {}).title or 'Our Divisions' }}">
+      </div>
+      <div>
+        <label for="workshops_title">Workshops title</label>
+        <input id="workshops_title" name="workshops_title" value="{{ sections.get('workshops', {}).title or 'Workshops & Outreach' }}">
+      </div>
+      <div>
+        <label for="partnerships_title">Partnerships title</label>
+        <input id="partnerships_title" name="partnerships_title" value="{{ sections.get('partnerships', {}).title or 'Partnerships' }}">
+      </div>
+    </div>
+
+    <div>
+      <label for="about_content">About page content</label>
+      <textarea id="about_content" name="about_content" rows="7">{{ sections.get('about', {}).content or '' }}</textarea>
+    </div>
+
+    <div>
+      <label for="divisions_content">Divisions page intro</label>
+      <textarea id="divisions_content" name="divisions_content" rows="5">{{ sections.get('divisions', {}).content or '' }}</textarea>
+    </div>
+
+    <div>
+      <label for="workshops_content">Workshops page content</label>
+      <textarea id="workshops_content" name="workshops_content" rows="7">{{ sections.get('workshops', {}).content or '' }}</textarea>
+    </div>
+
+    <div>
+      <label for="partnerships_content">Partnerships page content</label>
+      <textarea id="partnerships_content" name="partnerships_content" rows="7">{{ sections.get('partnerships', {}).content or '' }}</textarea>
+    </div>
+
+    <button type="submit" class="button button-primary">Save page content</button>
+  </form>
+</section>
+{% endblock %}

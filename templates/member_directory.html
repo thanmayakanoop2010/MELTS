@@ -1,0 +1,246 @@
+{% extends 'base.html' %}
+{% from '_member_avatar.html' import member_avatar %}
+{% block title %}MELTS | Members{% endblock %}
+{% block content %}
+<section class="page-shell member-space-shell">
+  <div class="section-header">
+    <div>
+      <p class="eyebrow">member space</p>
+      <h1>People at MELTS</h1>
+    </div>
+  </div>
+  <div class="member-space-layout">
+    <section class="member-directory-list" aria-label="MELTS members">
+      <nav class="member-filters" aria-label="Filter members by role">
+        <button type="button" class="member-filter is-active" data-filter="all" aria-pressed="true">All <span>{{ members|length }}</span></button>
+        <button type="button" class="member-filter" data-filter="officers" aria-pressed="false">Officers <span>{{ members|selectattr('role', 'equalto', 'officer')|list|length }}</span></button>
+        <button type="button" class="member-filter" data-filter="students" aria-pressed="false">Students <span>{{ members|selectattr('role', 'equalto', 'student')|list|length }}</span></button>
+        <button type="button" class="member-filter" data-filter="members" aria-pressed="false">Members <span>{{ members|length - members|selectattr('role', 'equalto', 'officer')|list|length - members|selectattr('role', 'equalto', 'student')|list|length }}</span></button>
+      </nav>
+      {% for member in members %}
+        <article class="member-directory-row" data-member-row="{{ member.id }}" data-role-group="{% if member.role == 'officer' %}officers{% elif member.role == 'student' %}students{% else %}members{% endif %}">
+          <a class="member-directory-person" href="{{ url_for('member_profile', member_id=member.id) }}">
+            {{ member_avatar(member, 'medium') }}
+            <span class="member-directory-copy">
+              <strong>{{ member.first_name }} {{ member.last_name }}</strong>
+              <small>{{ role_labels.get(member.role, member.role|title) }}{% if member.department %} · {{ member.department }}{% endif %}</small>
+            </span>
+          </a>
+          <button class="button button-secondary member-chat-open" type="button"
+            data-member-id="{{ member.id }}"
+            data-member-name="{{ member.first_name }} {{ member.last_name }}"
+            data-member-role="{{ role_labels.get(member.role, member.role|title) }}"
+            data-member-department="{{ member.department or '' }}"
+            data-member-profile="{{ url_for('member_profile', member_id=member.id) }}"
+            data-member-image="{{ member.profile_image_url or '' }}"
+            data-member-mode="{{ member.avatar_mode or 'character' }}"
+            data-member-skin="{{ member.avatar_skin or 'peach' }}"
+            data-member-hair-style="{{ member.avatar_hair_style or 'curls' }}"
+            data-member-hair-color="{{ member.avatar_hair_color or 'chestnut' }}"
+            data-member-eyes="{{ member.avatar_eye_color or 'brown' }}"
+            data-member-nose="{{ member.avatar_nose or 'soft' }}"
+            data-member-accessory="{{ member.avatar_accessory or 'none' }}"
+            data-member-theme="{{ member.avatar_theme or 'coral' }}"
+            data-member-character="{{ member.avatar_character or 'star' }}">
+            Chat
+          </button>
+          <form method="post" action="{{ url_for('toggle_member_follow', member_id=member.id) }}" class="member-follow-form">
+            <button type="submit" class="button button-secondary member-follow-button">
+              {{ 'Following' if member.id in followed_ids else 'Follow' }}
+            </button>
+          </form>
+        </article>
+      {% else %}
+        <p>No other approved members yet.</p>
+      {% endfor %}
+    </section>
+
+    <section class="member-conversation-panel" aria-label="Private conversation">
+      <div class="conversation-empty" id="conversationEmpty">
+        <span class="conversation-mark">✦</span>
+        <h2>Your conversations</h2>
+        <p>Choose a member to start a private chat.</p>
+      </div>
+      <div id="conversation" class="conversation is-hidden">
+        <header class="conversation-header">
+          <a class="conversation-person" id="conversationProfile" href="#">
+            <span id="conversationAvatar"></span>
+            <span><strong id="conversationName"></strong><small id="conversationDetails"></small></span>
+          </a>
+          <a class="text-link conversation-view-profile" id="conversationViewProfile" href="#">Profile</a>
+        </header>
+        <div class="member-chat-feed" id="chatFeed" aria-live="polite"></div>
+        <form class="member-chat-form" id="chatForm">
+          <textarea id="messageInput" maxlength="2000" rows="2" placeholder="Write a message" required></textarea>
+          <button class="button button-primary" type="submit">Send</button>
+        </form>
+      </div>
+    </section>
+  </div>
+</section>
+<script>
+  (() => {
+    const buttons = [...document.querySelectorAll('.member-chat-open')];
+    const filterButtons = [...document.querySelectorAll('.member-filter')];
+    const memberRows = [...document.querySelectorAll('.member-directory-row')];
+    const empty = document.getElementById('conversationEmpty');
+    const conversation = document.getElementById('conversation');
+    const profileLink = document.getElementById('conversationProfile');
+    const profileAction = document.getElementById('conversationViewProfile');
+    const avatarSlot = document.getElementById('conversationAvatar');
+    const nameSlot = document.getElementById('conversationName');
+    const detailsSlot = document.getElementById('conversationDetails');
+    const feed = document.getElementById('chatFeed');
+    const form = document.getElementById('chatForm');
+    const input = document.getElementById('messageInput');
+    const currentUserId = {{ current_user.id|tojson }};
+    let activeMemberId = null;
+    let lastMessageId = 0;
+    let busy = false;
+    let activeFilter = 'all';
+
+    filterButtons.forEach((filterButton) => {
+      filterButton.addEventListener('click', () => {
+        activeFilter = filterButton.dataset.filter;
+        filterButtons.forEach((button) => {
+          const isActive = button === filterButton;
+          button.classList.toggle('is-active', isActive);
+          button.setAttribute('aria-pressed', String(isActive));
+        });
+        memberRows.forEach((row) => {
+          row.hidden = activeFilter !== 'all' && row.dataset.roleGroup !== activeFilter;
+        });
+      });
+    });
+
+    function setAvatar(button) {
+      avatarSlot.replaceChildren();
+      if (button.dataset.memberMode === 'photo' && button.dataset.memberImage) {
+        const image = document.createElement('img');
+        image.className = 'member-avatar avatar-medium';
+        image.src = button.dataset.memberImage;
+        image.alt = '';
+        avatarSlot.append(image);
+      } else {
+        const avatar = document.createElement('span');
+        avatar.className = [
+          'bubble-avatar', 'avatar-medium',
+          'skin-' + button.dataset.memberSkin,
+          'hair-style-' + button.dataset.memberHairStyle,
+          'hair-color-' + button.dataset.memberHairColor,
+          'eyes-' + button.dataset.memberEyes,
+          'nose-' + button.dataset.memberNose,
+          'accessory-' + button.dataset.memberAccessory
+        ].join(' ');
+        const shine = document.createElement('span');
+        shine.className = 'bubble-avatar-shine';
+        const hair = document.createElement('span');
+        hair.className = 'bubble-hair';
+        const hairline = document.createElement('span');
+        hairline.className = 'bubble-hairline';
+        hair.append(hairline);
+        const face = document.createElement('span');
+        face.className = 'bubble-face';
+        for (const [className, parent] of [['bubble-eye bubble-eye-left', face], ['bubble-eye bubble-eye-right', face], ['bubble-nose', face], ['bubble-mouth', face]]) {
+          const part = document.createElement('span');
+          part.className = className;
+          parent.append(part);
+        }
+        const accessory = document.createElement('span');
+        accessory.className = 'bubble-accessory';
+        accessory.textContent = {none: '', glasses: '⌑', bow: '🎀', crown: '♕', flower: '✿', star: '✦'}[button.dataset.memberAccessory] || '';
+        avatar.append(shine, hair, face, accessory);
+        avatarSlot.append(avatar);
+      }
+    }
+
+    function appendMessage(message) {
+      if (message.id <= lastMessageId) return;
+      const row = document.createElement('article');
+      row.className = 'member-chat-item' + (message.sender_id === currentUserId ? ' mine' : '');
+      const bubble = document.createElement('div');
+      bubble.className = 'member-chat-bubble';
+      const meta = document.createElement('div');
+      meta.className = 'member-chat-meta';
+      const sender = document.createElement('a');
+      sender.href = '/members/' + message.sender_id;
+      sender.textContent = message.sender;
+      const date = document.createElement('time');
+      date.textContent = message.created_at;
+      meta.append(sender, date);
+      const text = document.createElement('p');
+      text.textContent = message.message;
+      bubble.append(meta, text);
+      row.append(bubble);
+      feed.append(row);
+      lastMessageId = message.id;
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    async function loadMessages(memberId) {
+      if (busy) return;
+      busy = true;
+      try {
+        const response = await fetch(`/chat/${memberId}/messages?after=${lastMessageId}`);
+        if (!response.ok || String(activeMemberId) !== String(memberId)) return;
+        const data = await response.json();
+        data.messages.forEach(appendMessage);
+      } finally {
+        busy = false;
+      }
+    }
+
+    function openConversation(button) {
+      activeMemberId = button.dataset.memberId;
+      lastMessageId = 0;
+      busy = false;
+      feed.replaceChildren();
+      document.querySelectorAll('.member-directory-row').forEach((row) => row.classList.remove('is-selected'));
+      button.closest('.member-directory-row').classList.add('is-selected');
+      nameSlot.textContent = button.dataset.memberName;
+      detailsSlot.textContent = [button.dataset.memberRole, button.dataset.memberDepartment].filter(Boolean).join(' · ');
+      setAvatar(button);
+      profileLink.href = button.dataset.memberProfile;
+      profileAction.href = button.dataset.memberProfile;
+      empty.classList.add('is-hidden');
+      conversation.classList.remove('is-hidden');
+      loadMessages(activeMemberId);
+      input.focus();
+    }
+
+    buttons.forEach((button) => button.addEventListener('click', () => openConversation(button)));
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const message = input.value.trim();
+      if (!message || !activeMemberId) return;
+      const sendButton = form.querySelector('button');
+      sendButton.disabled = true;
+      try {
+        const response = await fetch(`/chat/${activeMemberId}/messages`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({message})
+        });
+        const data = await response.json();
+        if (response.ok) {
+          appendMessage(data.message);
+          input.value = '';
+        }
+      } finally {
+        sendButton.disabled = false;
+        input.focus();
+      }
+    });
+
+    window.setInterval(() => {
+      if (activeMemberId) loadMessages(activeMemberId);
+    }, 2500);
+
+    const initialMemberId = {{ selected_member_id|tojson }};
+    if (initialMemberId) {
+      const initialButton = buttons.find((button) => button.dataset.memberId === String(initialMemberId));
+      if (initialButton) openConversation(initialButton);
+    }
+  })();
+</script>
+{% endblock %}

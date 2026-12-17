@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}MELTS | Divisions{% endblock %}
+{% block content %}
+<section class="page-shell">
+  <div class="section-header">
+    <p class="eyebrow">our divisions</p>
+    <h1>The MELTS fields</h1>
+  </div>
+  {% if content and content.content %}
+    <p class="page-intro">{{ content.content }}</p>
+  {% endif %}
+  <div class="card-grid five-up">
+    {% for division in divisions %}
+      <article class="info-card">
+        <span class="badge badge-{{ division.slug }}">{{ division.name }}</span>
+        <h3>{{ division.headline }}</h3>
+        <p>{{ division.summary }}</p>
+        <a class="text-link" href="{{ url_for('division_detail', slug=division.slug) }}">Open division <span>→</span></a>
+      </article>
+    {% endfor %}
+  </div>
+  {% if current_user.is_authenticated and current_user.role == 'officer' %}
+    <div class="admin-link-wrap">
+      <a class="button button-secondary" href="{{ url_for('content_editor') }}">Edit Core Pages</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

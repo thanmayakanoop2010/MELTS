@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}MELTS | Parent Dashboard{% endblock %}
+{% block content %}
+<section class="dashboard-shell">
+  <div class="page-header">
+    <div>
+      <p class="eyebrow">parent portal</p>
+      <h1>Parent Dashboard</h1>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card"><span>Family access</span><strong>{{ current_user.first_name }}</strong></div>
+    <div class="stat-card"><span>Account type</span><strong>Parent</strong></div>
+    <div class="stat-card"><span>Department focus</span><strong>{{ current_user.department or 'General' }}</strong></div>
+  </div>
+
+  <div class="info-blocks">
+    <section class="panel-card">
+      <h2>Program information</h2>
+      <ul class="list-group">
+        <li>Upcoming workshops</li>
+        <li>Announcements and event reminders</li>
+        <li>Participation updates for authorized programs</li>
+      </ul>
+    </section>
+    <section class="panel-card">
+      <h2>Family updates</h2>
+      <p>Parents can review relevant information for their child’s participation as authorized by MELTS officers.</p>
+    </section>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}MELTS | Partnerships{% endblock %}
+{% block content %}
+<section class="page-shell">
+  <div class="section-header">
+    <div>
+      <p class="eyebrow">partnerships</p>
+      <h1>Work with MELTS</h1>
+    </div>
+    {% if is_officer %}
+      <a class="button button-primary" href="{{ url_for('manage_partnerships') }}">Manage partnerships</a>
+    {% endif %}
+  </div>
+  {% if content and content.content %}
+    <div class="editor-body">{{ content.content|replace('\n', '<br>')|safe }}</div>
+  {% else %}
+    <p>MELTS welcomes partners in education, community organizations, and professional networks that want to expand access to interdisciplinary learning.</p>
+  {% endif %}
+
+  <div class="partnership-stats">
+    <div><span>Schools reached</span><strong>{{ metrics['partnerships_schools_reached'] }}</strong></div>
+    <div><span>Programs reached</span><strong>{{ metrics['partnerships_programs_reached'] }}</strong></div>
+  </div>
+
+  <div class="section-header partnership-list-heading">
+    <div><p class="eyebrow">our network</p><h2>Partnerships</h2></div>
+  </div>
+  <div class="card-grid three-up">
+    {% for partnership in partnerships %}
+      <article class="info-card">
+        <span class="badge badge-neutral">{{ partnership.category }}</span>
+        <h3>{{ partnership.organization }}</h3>
+        <p>{{ partnership.description }}</p>
+        {% if partnership.website %}<a class="text-link" href="{{ partnership.website }}" target="_blank" rel="noopener">Visit partner site</a>{% endif %}
+        {% if is_officer %}
+          <form method="post" action="{{ url_for('delete_partnership', partnership_id=partnership.id) }}" class="inline-delete-form">
+            <button type="submit" class="button button-secondary danger-button">Remove partnership</button>
+          </form>
+        {% endif %}
+      </article>
+    {% else %}
+      <p>No partnerships listed yet.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}MELTS | Manage Team{% endblock %}
+{% block content %}
+<section class="auth-shell">
+  <div class="auth-card wide-card">
+    <p class="eyebrow">team management</p>
+    <h1>Add a team member</h1>
+    <form method="post" enctype="multipart/form-data">
+      <label for="name">Full name</label>
+      <input type="text" id="name" name="name" required>
+
+      <label for="position">Position</label>
+      <input type="text" id="position" name="position" required>
+
+      <label for="bio">Short bio</label>
+      <textarea id="bio" name="bio" rows="5" required></textarea>
+
+      <label for="image">Photo</label>
+      <input type="file" id="image" name="image" accept="image/*">
+
+      <button class="button button-primary full-width" type="submit">Save team member</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

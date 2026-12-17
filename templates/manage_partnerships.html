@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}MELTS | Manage Partnerships{% endblock %}
+{% block content %}
+<section class="page-shell narrow-page">
+  <div class="section-header">
+    <div><p class="eyebrow">officer tools</p><h1>Manage partnerships</h1></div>
+  </div>
+
+  <form method="post" class="auth-card">
+    <input type="hidden" name="action" value="metrics">
+    <h2>Impact totals</h2>
+    <p>Update the current reach numbers shown on the public Partnerships page.</p>
+    <div class="form-grid two-col">
+      <div><label for="schools_reached">Schools reached</label><input id="schools_reached" name="schools_reached" type="number" min="0" step="1" value="{{ metrics.schools_reached }}" required></div>
+      <div><label for="programs_reached">Programs reached</label><input id="programs_reached" name="programs_reached" type="number" min="0" step="1" value="{{ metrics.programs_reached }}" required></div>
+    </div>
+    <button class="button button-secondary" type="submit">Save impact totals</button>
+  </form>
+
+  <form method="post" class="auth-card partnership-form">
+    <input type="hidden" name="action" value="add">
+    <h2>Add a partnership</h2>
+    <label for="organization">School or organization</label>
+    <input id="organization" name="organization" required>
+    <label for="category">Partnership type</label>
+    <input id="category" name="category" placeholder="School, university, community partner">
+    <label for="description">Description</label>
+    <textarea id="description" name="description" rows="4" required></textarea>
+    <label for="website">Website (optional)</label>
+    <input id="website" name="website" type="url" placeholder="https://example.org">
+    <button class="button button-primary" type="submit">Add partnership</button>
+  </form>
+
+  {% if partnerships %}
+    <section class="partnership-admin-list">
+      <h2>Current partnerships</h2>
+      {% for partnership in partnerships %}
+        <div class="mini-list-item">
+          <strong>{{ partnership.organization }}</strong>
+          <small>{{ partnership.category }}</small>
+          <form method="post" action="{{ url_for('delete_partnership', partnership_id=partnership.id) }}">
+            <button type="submit" class="button button-secondary danger-button">Remove</button>
+          </form>
+        </div>
+      {% endfor %}
+    </section>
+  {% endif %}
+</section>
+{% endblock %}

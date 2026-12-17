@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}MELTS | Content Manager{% endblock %}
+{% block content %}
+<section class="dashboard-shell content-manager">
+  <div class="page-header">
+    <div><p class="eyebrow">Officer Portal</p><h1>Universe Content Manager</h1></div>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" class="content-upload-form panel-card">
+    <h2>Upload published content</h2>
+    <div class="form-grid">
+      <label>Department
+        <select name="department">
+          {% for division in divisions %}<option value="{{ division.name }}">{{ division.name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Content category
+        <select name="category" id="content-category">
+          <option value="presentation">Presentation</option>
+          <option value="activity">Hands-on activity</option>
+          <option value="gallery">Photo gallery</option>
+          <option value="career">Career profile</option>
+          <option value="impact">Impact statistic</option>
+        </select>
+      </label>
+      <label>Title <input type="text" name="title" required></label>
+      <label>Description / value <textarea name="description" rows="3"></textarea></label>
+      <label>Presentation or resource file <input type="file" name="file" accept=".pdf,.ppt,.pptx,.jpg,.jpeg,.png"></label>
+      <label>Thumbnail or photo <input type="file" name="image" accept=".jpg,.jpeg,.png,.gif,.webp"></label>
+      <label>Subjects <input type="text" name="subjects"></label>
+      <label>Skills <input type="text" name="skills"></label>
+      <label>Interesting fact <textarea name="facts" rows="2"></textarea></label>
+      <label>Educational pathway <textarea name="pathway" rows="2"></textarea></label>
+      <label>Learning objective <textarea name="learning_objective" rows="2"></textarea></label>
+      <label>Materials <textarea name="materials" rows="2"></textarea></label>
+      <label>Instructions <textarea name="instructions" rows="3"></textarea></label>
+      <label>Display order <input type="number" name="display_order" value="0"></label>
+      <label class="publish-check"><input type="checkbox" name="published" checked> Publish immediately</label>
+    </div>
+    <button class="button button-primary" type="submit">Save content</button>
+  </form>
+
+  <div class="content-summary-grid">
+    <section class="panel-card"><h2>Presentations ({{ presentations|length }})</h2>{% for item in presentations %}<p><strong>{{ item.title }}</strong><br><small>{{ item.department }} · {{ 'Published' if item.published else 'Hidden' }}</small></p>{% else %}<p>No presentations yet.</p>{% endfor %}</section>
+    <section class="panel-card"><h2>Activities ({{ activities|length }})</h2>{% for item in activities %}<p><strong>{{ item.title }}</strong><br><small>{{ item.department }} · {{ 'Published' if item.published else 'Hidden' }}</small></p>{% else %}<p>No activities yet.</p>{% endfor %}</section>
+    <section class="panel-card"><h2>Career profiles ({{ careers|length }})</h2>{% for item in careers %}<p><strong>{{ item.title }}</strong><br><small>{{ item.department }} · {{ 'Published' if item.published else 'Hidden' }}</small></p>{% else %}<p>No careers yet.</p>{% endfor %}</section>
+    <section class="panel-card"><h2>Gallery ({{ gallery|length }})</h2>{% for item in gallery %}<p><strong>{{ item.title or 'Workshop photo' }}</strong><br><small>{{ item.department }}</small></p>{% else %}<p>No photos yet.</p>{% endfor %}</section>
+  </div>
+</section>
+{% endblock %}

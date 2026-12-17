@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}MELTS | Events{% endblock %}
+{% block content %}
+<section class="page-shell">
+  <div class="section-header">
+    <p class="eyebrow">calendar</p>
+    <h1>Upcoming MELTS events</h1>
+  </div>
+  {% if is_officer %}
+    <div class="admin-link-wrap">
+      <a class="button button-primary" href="{{ url_for('manage_events') }}">Add event</a>
+    </div>
+  {% endif %}
+  <div class="card-grid three-up">
+    {% for event in events %}
+      <article class="info-card">
+        <span class="badge badge-neutral">{{ event.date.strftime('%b %d, %Y') }}</span>
+        <h3>{{ event.title }}</h3>
+        <p>{{ event.description }}</p>
+        <small>{{ event.location or 'Location TBD' }} · {{ event.audience|title }}</small>
+        <div class="event-countdown" data-event-date="{{ event.date.isoformat() }}">Calculating countdown...</div>
+        {% if is_officer %}
+          <form method="post" action="{{ url_for('delete_event', event_id=event.id) }}" class="inline-delete-form">
+            <button type="submit" class="button button-secondary danger-button">Remove event</button>
+          </form>
+        {% endif %}
+      </article>
+    {% else %}
+      <article class="info-card"><h3>No events available</h3><p>Officers can add workshops and events here.</p></article>
+    {% endfor %}
+  </div>
+</section>
+<script>
+  (() => {
+    const countdowns = [...document.querySelectorAll('[data-event-date]')];
+    function updateCountdowns() {
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      for (const element of countdowns) {
+        const eventDate = new Date(element.dataset.eventDate + 'T00:00:00');
+        const days = Math.ceil((eventDate - today) / 86400000);
+        if (days < 0) {
+          element.textContent = 'This event has passed';
+        } else if (days === 0) {
+          element.textContent = 'Happening today';
+        } else {
+          element.textContent = `${days} day${days === 1 ? '' : 's'} to go`;
+        }
+      }
+    }
+    updateCountdowns();
+    window.setInterval(updateCountdowns, 60000);
+  })();
+</script>
+{% endblock %}

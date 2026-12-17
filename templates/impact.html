@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}MELTS | Impact Observatory{% endblock %}
+{% block content %}
+<section class="page-shell impact-page">
+  <p class="eyebrow">Impact Observatory</p>
+  <h1>Growing curiosity, one learner at a time.</h1>
+  <p class="page-intro">MELTS is building a student-led community focused on access, hands-on learning, and meaningful educational experiences.</p>
+  <div class="impact-grid">
+    {% for item in statistics %}
+      <article class="impact-stat"><strong>{{ item.value }}</strong><span>{{ item.label }}</span></article>
+    {% endfor %}
+  </div>
+  <div class="impact-secondary">
+    <article><strong>{{ workshop_count }}</strong><span>workshops listed</span></article>
+    <article><strong>{{ participants_reached }}</strong><span>participant places reached</span></article>
+  </div>
+</section>
+{% endblock %}

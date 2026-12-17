@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}MELTS | News{% endblock %}
+{% block content %}
+<section class="page-shell">
+  <div class="section-header">
+    <p class="eyebrow">news & updates</p>
+    <h1>Latest MELTS updates</h1>
+  </div>
+  {% if current_user.is_authenticated and current_user.role in ['officer', 'social_media_manager'] %}
+    <div class="admin-link-wrap">
+      <a class="button button-primary" href="{{ url_for('create_post', department='General', return_to='news') }}">Create news post</a>
+    </div>
+  {% endif %}
+  <div class="card-grid three-up">
+    {% for post in posts %}
+      <article class="info-card">
+        {% if post.image_url %}<img class="post-image" src="{{ post.image_url }}" alt="Image for {{ post.title }}">{% endif %}
+        <span class="badge badge-neutral">{{ post.category|title }}</span>
+        <h3>{{ post.title }}</h3>
+        <p>{{ post.content }}</p>
+        <small>{{ post.created_at.strftime('%b %d, %Y') }}</small>
+      </article>
+    {% else %}
+      <article class="info-card"><h3>No public updates yet</h3><p>Approved posts will appear here.</p></article>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

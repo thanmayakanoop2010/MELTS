@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}MELTS | Student Dashboard{% endblock %}
+{% block content %}
+<section class="dashboard-shell">
+  <div class="page-header">
+    <div>
+      <p class="eyebrow">student portal</p>
+      <h1>Student Dashboard</h1>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card"><span>Welcome</span><strong>{{ user.first_name }}</strong></div>
+    <div class="stat-card"><span>Access level</span><strong>Student</strong></div>
+    <div class="stat-card"><span>Department</span><strong>{{ user.department or 'General' }}</strong></div>
+  </div>
+
+  <div class="info-blocks">
+    <section class="panel-card">
+      <h2>Student resources</h2>
+      <ul class="list-group">
+        <li>Workshop announcements</li>
+        <li>Educational resource updates</li>
+        <li>Relevant event notifications</li>
+        <li>Department-specific announcements</li>
+      </ul>
+    </section>
+    <section class="panel-card">
+      <h2>Upcoming opportunities</h2>
+      <p>Students can view upcoming workshops and community events intended for learners and participants.</p>
+    </section>
+  </div>
+</section>
+{% endblock %}

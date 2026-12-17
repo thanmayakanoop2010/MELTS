@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}MELTS | {{ department }} Dashboard{% endblock %}
+{% block content %}
+<section class="dashboard-shell">
+  <div class="page-header">
+    <div>
+      <p class="eyebrow">department portal</p>
+      <h1>{{ department }} Dashboard</h1>
+    </div>
+    <a class="button button-primary" href="{{ url_for('create_post') }}">Create post</a>
+  </div>
+
+  <div class="info-blocks">
+    <section class="panel-card">
+      <h2>Department updates</h2>
+      {% for post in posts %}
+        <div class="mini-list-item">
+          <strong>{{ post.title }}</strong><br>
+          <small>{{ post.created_at.strftime('%b %d, %Y') }} · {{ post.category }}</small>
+          <p>{{ post.content }}</p>
+        </div>
+      {% else %}
+        <p>No department updates yet.</p>
+      {% endfor %}
+    </section>
+
+    <section class="panel-card">
+      <h2>Upcoming activities</h2>
+      {% for event in events %}
+        <div class="mini-list-item">
+          <strong>{{ event.title }}</strong><br>
+          <small>{{ event.date.strftime('%b %d, %Y') }} · {{ event.location or 'Location TBD' }}</small>
+        </div>
+      {% else %}
+        <p>No upcoming activities scheduled.</p>
+      {% endfor %}
+    </section>
+  </div>
+</section>
+{% endblock %}

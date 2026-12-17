@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}MELTS | Officer Dashboard{% endblock %}
+{% block content %}
+<section class="dashboard-shell">
+  <div class="page-header">
+    <div>
+      <p class="eyebrow">Officer portal</p>
+      <h1>MELTS Officer Dashboard</h1>
+    </div>
+    <div class="header-actions">
+      <a class="button button-primary" href="{{ url_for('manage_universe_content') }}">Upload content</a>
+      <a class="button button-primary" href="{{ url_for('manage_events') }}">Add event</a>
+      <a class="button button-secondary" href="{{ url_for('manage_funding') }}">Add campaign</a>
+      <a class="button button-secondary" href="{{ url_for('manage_team') }}">Add team member</a>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card"><span>Pending approvals</span><strong>{{ pending_users|length }}</strong></div>
+    <div class="stat-card"><span>Published posts</span><strong>{{ published_posts|length }}</strong></div>
+    <div class="stat-card"><span>Active campaigns</span><strong>{{ campaigns|length }}</strong></div>
+  </div>
+
+  <div class="info-blocks">
+    <section class="panel-card">
+      <h2>Pending member approvals</h2>
+      {% for user in pending_users %}
+        <div class="queue-item">
+          <div>
+            <strong>{{ user.first_name }} {{ user.last_name }}</strong><br>
+            <small>{{ user.email }} · Requested: {{ role_labels.get(user.requested_role, user.requested_role) }}</small>
+          </div>
+          <form action="{{ url_for('manage_approvals') }}" method="post" class="approval-form">
+            <input type="hidden" name="user_id" value="{{ user.id }}">
+            <select name="role">
+              <option value="officer">Officer</option>
+              <option value="department_member">Department Member</option>
+              <option value="social_media_manager">Social Media Manager</option>
+              <option value="student">Student</option>
+              <option value="parent">Parent</option>
+            </select>
+            <input type="text" name="department" placeholder="Department" value="{{ user.department }}">
+            <button type="submit" name="approve" value="approve">Approve</button>
+            <button type="submit" name="approve" value="reject" class="danger-btn">Reject</button>
+          </form>
+        </div>
+      {% else %}
+        <p>No pending approvals.</p>
+      {% endfor %}
+    </section>
+
+    <section class="panel-card">
+      <h2>Recent published content</h2>
+      {% for post in published_posts %}
+        <div class="mini-list-item">
+          <strong>{{ post.title }}</strong>
+          <small>{{ post.department }} · {{ post.created_at.strftime('%b %d, %Y') }}</small>
+        </div>
+      {% else %}
+        <p>No published posts yet.</p>
+      {% endfor %}
+    </section>
+
+    <section class="panel-card">
+      <h2>Upcoming events</h2>
+      {% for event in events_list %}
+        <div class="mini-list-item">
+          <strong>{{ event.title }}</strong>
+          <small>{{ event.date.strftime('%b %d, %Y') }} · {{ event.department }}</small>
+        </div>
+      {% else %}
+        <p>No events planned.</p>
+      {% endfor %}
+    </section>
+  </div>
+</section>
+{% endblock %}

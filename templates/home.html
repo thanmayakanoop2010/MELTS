@@ -1,0 +1,182 @@
+{% extends 'base.html' %}
+{% block title %}MELTS | Explore the MELTS Universe{% endblock %}
+{% block body_class %}entrance-page{% endblock %}
+{% block content %}
+<section class="entrance-screen" aria-label="MELTS universe welcome">
+  <div class="entrance-stars" aria-hidden="true">
+    <span class="spark spark-one">✦</span>
+    <span class="spark spark-two">✧</span>
+    <span class="spark spark-three">✦</span>
+    <span class="spark spark-four">✧</span>
+    <span class="spark spark-five">✦</span>
+    <span class="spark spark-six">✧</span>
+  </div>
+
+  <header class="entrance-copy">
+    <h1>WELCOME, EXPLORER!</h1>
+  </header>
+
+  <div class="entrance-logo-wrap">
+    <div class="logo-aura" aria-hidden="true"></div>
+    <div class="logo-art">
+      <img class="entrance-logo" src="{{ url_for('static', filename='melts-logo.png') }}" alt="MELTS: Medicine, Engineering, Law, Technology, and Science">
+      <div class="m-stethoscope" aria-hidden="true">
+        <img src="{{ url_for('static', filename='melts-stethoscope.png') }}" alt="">
+        <svg class="stethoscope-heart" viewBox="0 0 64 64">
+          <defs>
+            <linearGradient id="heart-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ff647f"/>
+              <stop offset="1" stop-color="#e21e4d"/>
+            </linearGradient>
+          </defs>
+          <path d="M32 56C28 52 7 37 7 23 7 13 14 7 23 7c5 0 8 3 9 8 2-5 5-8 10-8 9 0 15 6 15 16 0 14-21 29-25 33Z" fill="url(#heart-fill)" stroke="#a90d37" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M16 23c0-5 4-8 9-8" fill="none" stroke="#ffd5dc" stroke-linecap="round" stroke-width="3"/>
+        </svg>
+      </div>
+      <img class="spinning-cog" src="{{ url_for('static', filename='melts-cog.png') }}" alt="" aria-hidden="true">
+      <svg class="t-computer" viewBox="0 0 220 150" aria-hidden="true">
+        <defs>
+          <linearGradient id="laptop-shell" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#c5a5ff"/>
+            <stop offset=".48" stop-color="#8f65d6"/>
+            <stop offset="1" stop-color="#563391"/>
+          </linearGradient>
+          <linearGradient id="laptop-base" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#e0caff"/>
+            <stop offset=".45" stop-color="#9a76dc"/>
+            <stop offset="1" stop-color="#563488"/>
+          </linearGradient>
+          <clipPath id="laptop-screen-clip">
+            <path d="M50 17 181 30 168 96 36 82Z"/>
+          </clipPath>
+        </defs>
+        <path d="M42 9Q44 4 51 5l137 15q7 1 5 8l-14 76q-1 7-9 6L30 94q-7-1-5-8Z" fill="url(#laptop-shell)" stroke="#33205f" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M50 17 181 30 168 96 36 82Z" fill="#03040a" stroke="#eadcff" stroke-width="3" stroke-linejoin="round"/>
+        <g clip-path="url(#laptop-screen-clip)" class="code-window">
+          <g class="code-line code-line-one">
+            <text x="40" y="30"><tspan fill="#7ce7a4">const</tspan><tspan fill="#eee7ff"> flux = nodes[i] || 0xA7;</tspan></text>
+            <text x="168" y="30"><tspan fill="#7ce7a4">const</tspan><tspan fill="#eee7ff"> flux = nodes[i] || 0xA7;</tspan></text>
+          </g>
+          <g class="code-line code-line-two">
+            <text x="40" y="45"><tspan fill="#a88aff">if</tspan><tspan fill="#eee7ff"> (route.ready) { render(page); }</tspan></text>
+            <text x="168" y="45"><tspan fill="#a88aff">if</tspan><tspan fill="#eee7ff"> (route.ready) { render(page); }</tspan></text>
+          </g>
+          <g class="code-line code-line-three">
+            <text x="40" y="60"><tspan fill="#8bd4ff">await</tspan><tspan fill="#eee7ff"> fetch("/map").then(parse);</tspan></text>
+            <text x="168" y="60"><tspan fill="#8bd4ff">await</tspan><tspan fill="#eee7ff"> fetch("/map").then(parse);</tspan></text>
+          </g>
+          <g class="code-line code-line-four">
+            <text x="40" y="75"><tspan fill="#f3ce75">let</tspan><tspan fill="#eee7ff"> signal = input + frame;</tspan></text>
+            <text x="168" y="75"><tspan fill="#f3ce75">let</tspan><tspan fill="#eee7ff"> signal = input + frame;</tspan></text>
+          </g>
+        </g>
+        <path d="M27 94 177 107l17 10q2 4-5 5L39 108q-8-1-14-7Z" fill="url(#laptop-base)" stroke="#392266" stroke-width="4" stroke-linejoin="round"/>
+        <path d="m88 108 38 4-2 5-38-4Z" fill="#644492" stroke="#d7c0ff" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="m44 100 19 2m4 1 18 2m5 1 18 2m5 1 18 2" fill="none" stroke="#f1e7ff" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>
+      </svg>
+      <svg class="l-balance-scale" viewBox="0 0 120 150" aria-hidden="true">
+        <defs>
+          <linearGradient id="scale-purple" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#dfcaff"/>
+            <stop offset=".55" stop-color="#9b72dc"/>
+            <stop offset="1" stop-color="#5a378f"/>
+          </linearGradient>
+          <linearGradient id="scale-gold" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fff0a5"/>
+            <stop offset=".55" stop-color="#edbb55"/>
+            <stop offset="1" stop-color="#ad6b22"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="60" cy="137" rx="31" ry="8" fill="#33205e" opacity=".85"/>
+        <path d="M60 42v83M45 135q15-18 30 0Z" fill="url(#scale-purple)" stroke="#382264" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M49 126h22" stroke="#e8d8ff" stroke-width="3" stroke-linecap="round"/>
+        <g class="scale-swing">
+          <path d="M11 35h98" fill="none" stroke="#3b245f" stroke-width="10" stroke-linecap="round"/>
+          <path d="M11 33h98" fill="none" stroke="url(#scale-gold)" stroke-width="5" stroke-linecap="round"/>
+          <g class="scale-pan scale-pan-left">
+            <path d="M20 35v39M9 74h22M9 74q11 21 22 0" fill="none" stroke="#4b2d70" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M9 74q11 21 22 0Z" fill="url(#scale-purple)" stroke="#392365" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M11 76h18Q20 91 11 76Z" fill="url(#scale-gold)"/>
+            <path d="M13 77Q20 74 27 77" fill="none" stroke="#fff0a5" stroke-width="1.4" stroke-linecap="round"/>
+          </g>
+          <g class="scale-pan scale-pan-right">
+            <path d="M100 35v39M89 74h22M89 74q11 21 22 0" fill="none" stroke="#4b2d70" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M89 74q11 21 22 0Z" fill="url(#scale-purple)" stroke="#392365" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M91 76h18Q100 91 91 76Z" fill="url(#scale-gold)"/>
+            <path d="M93 77Q100 74 107 77" fill="none" stroke="#fff0a5" stroke-width="1.4" stroke-linecap="round"/>
+          </g>
+          <circle cx="60" cy="34" r="9" fill="url(#scale-purple)" stroke="#382264" stroke-width="3"/>
+          <circle cx="60" cy="34" r="3" fill="url(#scale-gold)"/>
+        </g>
+      </svg>
+      <svg class="s-science-symbol" viewBox="0 0 220 220" aria-hidden="true">
+        <defs>
+          <radialGradient id="electron-green-back" cx="32%" cy="28%" r="72%">
+            <stop offset="0" stop-color="#e4ffb1"/>
+            <stop offset=".38" stop-color="#95ed42"/>
+            <stop offset="1" stop-color="#2c9b36"/>
+          </radialGradient>
+        </defs>
+        <path class="atom-orbit-line" d="M28 174c31-51 115-132 162-137 35-5 32 52 13 93-20 44-109 77-160 64-30-8-46 31-15-20Z"/>
+        <g class="atom-particle-back">
+          <circle r="14" fill="url(#electron-green-back)" stroke="#247b36" stroke-width="3"/>
+          <circle cx="-4" cy="-5" r="4" fill="#efffd6" opacity=".9"/>
+          <animateMotion dur="7s" repeatCount="indefinite" path="M28 174c31-51 115-132 162-137 35-5 32 52 13 93-20 44-109 77-160 64-30-8-46 31-15-20Z"/>
+        </g>
+        <g class="atom-particle-back">
+          <circle r="14" fill="url(#electron-green-back)" stroke="#247b36" stroke-width="3"/>
+          <circle cx="-4" cy="-5" r="4" fill="#efffd6" opacity=".9"/>
+          <animateMotion dur="7s" begin="-2.8s" repeatCount="indefinite" path="M28 174c31-51 115-132 162-137 35-5 32 52 13 93-20 44-109 77-160 64-30-8-46 31-15-20Z"/>
+        </g>
+        <g class="atom-particle-back">
+          <circle r="14" fill="url(#electron-green-back)" stroke="#247b36" stroke-width="3"/>
+          <circle cx="-4" cy="-5" r="4" fill="#efffd6" opacity=".9"/>
+          <animateMotion dur="7s" begin="-4.2s" repeatCount="indefinite" path="M28 174c31-51 115-132 162-137 35-5 32 52 13 93-20 44-109 77-160 64-30-8-46 31-15-20Z"/>
+        </g>
+      </svg>
+      <svg class="s-science-overlay" viewBox="0 0 220 220" aria-hidden="true">
+        <defs>
+          <radialGradient id="electron-green-front" cx="32%" cy="28%" r="72%">
+            <stop offset="0" stop-color="#e4ffb1"/>
+            <stop offset=".38" stop-color="#95ed42"/>
+            <stop offset="1" stop-color="#2c9b36"/>
+          </radialGradient>
+        </defs>
+        <path class="atom-orbit-line" d="M28 174c31-51 115-132 162-137 35-5 32 52 13 93"/>
+        <g class="atom-particle">
+          <circle r="14" fill="url(#electron-green-front)" stroke="#247b36" stroke-width="3"/>
+          <circle cx="-4" cy="-5" r="4" fill="#efffd6" opacity=".9"/>
+          <animate attributeName="opacity" dur="7s" values="1;1;0;0" keyTimes="0;.50;.56;1" repeatCount="indefinite"/>
+          <animateMotion dur="7s" repeatCount="indefinite" path="M28 174c31-51 115-132 162-137 35-5 32 52 13 93-20 44-109 77-160 64-30-8-46 31-15-20Z"/>
+        </g>
+        <g class="atom-particle">
+          <circle r="14" fill="url(#electron-green-front)" stroke="#247b36" stroke-width="3"/>
+          <circle cx="-4" cy="-5" r="4" fill="#efffd6" opacity=".9"/>
+          <animate attributeName="opacity" dur="7s" begin="-2.8s" values="1;1;0;0" keyTimes="0;.50;.56;1" repeatCount="indefinite"/>
+          <animateMotion dur="7s" begin="-2.8s" repeatCount="indefinite" path="M28 174c31-51 115-132 162-137 35-5 32 52 13 93-20 44-109 77-160 64-30-8-46 31-15-20Z"/>
+        </g>
+        <g class="atom-particle">
+          <circle r="14" fill="url(#electron-green-front)" stroke="#247b36" stroke-width="3"/>
+          <circle cx="-4" cy="-5" r="4" fill="#efffd6" opacity=".9"/>
+          <animate attributeName="opacity" dur="7s" begin="-4.2s" values="1;1;0;0" keyTimes="0;.50;.56;1" repeatCount="indefinite"/>
+          <animateMotion dur="7s" begin="-4.2s" repeatCount="indefinite" path="M28 174c31-51 115-132 162-137 35-5 32 52 13 93-20 44-109 77-160 64-30-8-46 31-15-20Z"/>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <div class="entrance-bottom">
+    <p class="destination-prompt">Choose your next destination and discover the world of MELTS.</p>
+    <nav class="destination-nav" aria-label="MELTS destinations">
+      <a class="destination-button home-button" href="{{ url_for('home') }}">HOME</a>
+      <a class="destination-button about-button" href="{{ url_for('about') }}">ABOUT</a>
+      <a class="destination-button melts-button" href="{{ url_for('divisions') }}">
+        <span class="melts-star" aria-hidden="true">★</span>
+        <span>M.E.L.T.S.</span>
+      </a>
+      <a class="destination-button team-button" href="{{ url_for('team_page') }}">OUR TEAM</a>
+      <a class="destination-button impact-button" href="{{ url_for('impact') }}">IMPACT</a>
+    </nav>
+  </div>
+</section>
+{% endblock %}

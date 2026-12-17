@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}MELTS | Edit {{ division.name }}{% endblock %}
+{% block content %}
+<section class="page-shell">
+  <div class="section-header">
+    <p class="eyebrow">division editor</p>
+    <h1>Edit {{ division.name }}</h1>
+  </div>
+
+  <form method="post" class="auth-card wide-card">
+    <div class="form-grid two-col">
+      <div>
+        <label for="name">Display name</label>
+        <input id="name" name="name" value="{{ division.name }}">
+      </div>
+      <div>
+        <label for="slug">URL slug</label>
+        <input id="slug" name="slug" value="{{ division.slug }}">
+      </div>
+    </div>
+
+    <div>
+      <label for="headline">Headline</label>
+      <input id="headline" name="headline" value="{{ division.headline }}">
+    </div>
+
+    <div>
+      <label for="summary">Short summary</label>
+      <textarea id="summary" name="summary" rows="4">{{ division.summary }}</textarea>
+    </div>
+
+    <div>
+      <label for="description">Detailed description</label>
+      <textarea id="description" name="description" rows="9">{{ division.description }}</textarea>
+    </div>
+
+    <button type="submit" class="button button-primary">Save division</button>
+  </form>
+</section>
+{% endblock %}

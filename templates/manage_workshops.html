@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}MELTS | Add Workshop{% endblock %}
+{% block content %}
+<section class="page-shell narrow-page">
+  <div class="section-header"><div><p class="eyebrow">officer tools</p><h1>Add a workshop</h1></div></div>
+  <form method="post" class="auth-card">
+    <label for="title">Workshop name</label>
+    <input id="title" name="title" required>
+    <label for="description">Description</label>
+    <textarea id="description" name="description" rows="5" required></textarea>
+    <div class="form-grid two-col">
+      <div><label for="date">Date</label><input id="date" name="date" type="date" required></div>
+      <div><label for="location">Location</label><input id="location" name="location" placeholder="Optional"></div>
+    </div>
+    <div>
+      <label for="participants_reached">Participants reached</label>
+      <input id="participants_reached" name="participants_reached" type="number" min="0" step="1" value="0" required>
+    </div>
+    <button class="button button-primary" type="submit">Save workshop</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}MELTS | Join the Adventure{% endblock %}
+{% block content %}
+<section class="page-shell join-page">
+  <p class="eyebrow">Join MELTS Station</p>
+  <h1>Choose how you want to help.</h1>
+  <div class="join-grid">
+    <article class="info-card"><h3>Join as a student</h3><p>Explore departments, activities, workshops, and learning opportunities.</p><a class="button button-primary" href="{{ url_for('register') }}">Create student account</a></article>
+    <article class="info-card"><h3>Volunteer or mentor</h3><p>Support student leaders through mentorship, outreach, curriculum, or event support.</p><a class="button button-secondary" href="{{ url_for('contact') }}">Contact MELTS</a></article>
+    <article class="info-card"><h3>Partner a school or organization</h3><p>Collaborate on workshops, community programs, and accessible interdisciplinary learning.</p><a class="button button-secondary" href="{{ url_for('partnerships') }}">Explore partnerships</a></article>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}MELTS | Funding{% endblock %}
+{% block content %}
+<section class="page-shell">
+  <div class="section-header">
+    <p class="eyebrow">funding & fundraising</p>
+    <h1>Funding opportunities</h1>
+  </div>
+  <p class="page-intro">MELTS funding can come from community donations, school and organization partnerships, grants, and active fundraising campaigns. Each campaign below shows its purpose, goal, and the amount received so far.</p>
+  <div class="funding-overview">
+    <div>
+      <span class="eyebrow">Total earned</span>
+      <strong>${{ '%.2f' % total_raised }}</strong>
+      <small>Campaign amounts are entered and updated by MELTS officers.</small>
+    </div>
+    {% if is_officer %}
+      <a class="button button-primary" href="{{ url_for('manage_funding') }}">Add funding opportunity</a>
+    {% endif %}
+  </div>
+  <div class="card-grid three-up">
+    {% for campaign in campaigns %}
+      <article class="info-card">
+        <span class="badge badge-neutral">{{ campaign.status|title }}</span>
+        <h3>{{ campaign.title }}</h3>
+        <p>{{ campaign.description }}</p>
+        <div class="progress-bar"><span style="width: {{ [((campaign.raised / campaign.goal) * 100) if campaign.goal else 0, 100]|min }}%"></span></div>
+        <small>${{ '%.2f' % campaign.raised }} raised of ${{ '%.2f' % campaign.goal }}</small>
+        {% if is_officer %}
+          <form method="post" action="{{ url_for('delete_campaign', campaign_id=campaign.id) }}" class="inline-delete-form">
+            <button type="submit" class="button button-secondary danger-button">Remove opportunity</button>
+          </form>
+        {% endif %}
+      </article>
+    {% else %}
+      <article class="info-card"><h3>No opportunities listed yet</h3><p>MELTS officers can add active grants, partnerships, and fundraising opportunities here.</p></article>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

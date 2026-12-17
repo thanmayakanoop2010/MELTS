@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}MELTS | Team{% endblock %}
+{% block content %}
+<section class="page-shell">
+  <div class="section-header">
+    <p class="eyebrow">meet our team</p>
+    <h1>The MELTS leadership team</h1>
+  </div>
+  {% if current_user.is_authenticated and current_user.role == 'officer' %}
+    <div class="admin-link-wrap">
+      <a class="button button-primary" href="{{ url_for('manage_team') }}">Add team member</a>
+    </div>
+  {% endif %}
+  <div class="card-grid three-up">
+    {% for member in team_members %}
+      <article class="info-card team-card">
+        {% if member.image_url %}
+          <img src="{{ member.image_url }}" alt="{{ member.name }}">
+        {% endif %}
+        <h3>{{ member.name }}</h3>
+        <p class="team-role">{{ member.position }}</p>
+        <p>{{ member.bio }}</p>
+        {% if current_user.is_authenticated and current_user.role == 'officer' %}
+          <form method="post" action="{{ url_for('delete_team_member', member_id=member.id) }}" class="inline-delete-form">
+            <button type="submit" class="button button-secondary danger-button">Remove</button>
+          </form>
+        {% endif %}
+      </article>
+    {% else %}
+      <article class="info-card"><h3>No team members yet</h3><p>Officers can add team profiles here.</p></article>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

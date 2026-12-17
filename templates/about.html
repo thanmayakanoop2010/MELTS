@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}MELTS | About{% endblock %}
+{% block content %}
+<section class="page-shell narrow-page">
+  <p class="eyebrow">about MELTS</p>
+  <h1>We are a student-for-students program.</h1>
+  {% if content and content.content %}
+    <div class="editor-body">
+      {{ content.content|replace('\n', '<br>')|safe }}
+    </div>
+  {% else %}
+    <p>MELTS is a student-for-students initiative built to help young people discover how medicine, engineering, law, technology, and science connect in the real world. Our goal is to teach other people by making complex ideas accessible, engaging, and useful in everyday life.</p>
+    <p>We believe curiosity is the foundation of leadership. Through workshops, community engagement, interdisciplinary projects, and student-driven learning, we help people build confidence, create impact, and discover what they are capable of.</p>
+    <p>Our mission is simple: to empower students to learn from one another, challenge ideas, and build a brighter future together.</p>
+  {% endif %}
+  {% if current_user.is_authenticated and current_user.role == 'officer' %}
+    <div class="admin-link-wrap">
+      <a class="button button-secondary" href="{{ url_for('content_editor') }}">Edit About Page</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

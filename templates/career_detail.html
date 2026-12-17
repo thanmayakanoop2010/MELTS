@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}MELTS | {{ career.title }}{% endblock %}
+{% block content %}
+<section class="page-shell narrow-page career-detail">
+  {% if division %}<a class="text-link" href="{{ url_for('division_detail', slug=division.slug) }}">← Back to {{ division.name }}</a>{% endif %}
+  <p class="eyebrow">{{ career.department }} career</p>
+  <h1>{{ career.title }}</h1>
+  <p class="page-intro">{{ career.description }}</p>
+  <div class="career-detail-grid">
+    <article class="info-card"><h3>Subjects to explore</h3><p>{{ career.subjects or 'Ask a teacher or mentor for subject suggestions.' }}</p></article>
+    <article class="info-card"><h3>Skills you can build</h3><p>{{ career.skills or 'Curiosity, communication, teamwork, and critical thinking.' }}</p></article>
+    <article class="info-card"><h3>Interesting fact</h3><p>{{ career.facts or 'Many professionals combine two or more MELTS fields.' }}</p></article>
+    <article class="info-card"><h3>Possible educational path</h3><p>{{ career.pathway or 'Explore school subjects, seek a mentor, and try a related activity.' }}</p></article>
+  </div>
+</section>
+{% endblock %}
