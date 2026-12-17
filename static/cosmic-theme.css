@@ -1,0 +1,297 @@
+:root {
+  --text: #f7f1ff;
+  --muted: #c3b7d7;
+  --line: rgba(205, 184, 255, .22);
+  --accent: #b79aff;
+  --accent-2: #fa91bd;
+  --lavender: #302347;
+  --blue: #1b2c43;
+  --pink: #3a2035;
+  --sage: #1d3831;
+  --cream: #382d1c;
+  --ink: #f7f1ff;
+}
+
+html,
+body {
+  min-height: 100%;
+  background: #05030a !important;
+}
+
+body {
+  position: relative;
+  isolation: isolate;
+  color: #f7f1ff !important;
+  background-image:
+    radial-gradient(ellipse at 18% 12%, rgba(80, 52, 124, .22), transparent 38%),
+    radial-gradient(ellipse at 82% 55%, rgba(31, 74, 99, .16), transparent 42%),
+    linear-gradient(180deg, #05030a, #080611 55%, #05030a) !important;
+}
+
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+body::before {
+  opacity: .8;
+  background-image:
+    radial-gradient(1px 1px at 19px 31px, rgba(255, 255, 255, .95) 99%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 87px 112px, rgba(207, 183, 255, .9) 99%, transparent 100%),
+    radial-gradient(1px 1px at 151px 54px, rgba(192, 230, 255, .8) 99%, transparent 100%),
+    radial-gradient(2px 2px at 43px 176px, rgba(255, 225, 250, .85) 99%, transparent 100%);
+  background-size: 197px 211px, 263px 277px, 317px 293px, 383px 347px;
+  animation: star-drift 90s linear infinite;
+}
+
+body::after {
+  background:
+    radial-gradient(1px 1px at 30% 42%, rgba(255, 255, 255, .8) 99%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 71% 21%, rgba(255, 226, 151, .78) 99%, transparent 100%),
+    radial-gradient(1px 1px at 84% 79%, rgba(199, 183, 255, .9) 99%, transparent 100%),
+    radial-gradient(1px 1px at 12% 83%, rgba(177, 225, 255, .8) 99%, transparent 100%);
+  opacity: .68;
+  animation: star-twinkle 4s ease-in-out infinite alternate;
+}
+
+body > * {
+  position: relative;
+  z-index: 1;
+}
+
+main,
+main > section,
+main > .page-shell,
+main > .dashboard-shell,
+main > .auth-shell,
+main .section,
+main .alt-bg,
+main .departments,
+main .world,
+main .involved,
+main .universe-hero {
+  color: var(--text);
+  background: transparent !important;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: var(--text);
+}
+
+p,
+li,
+label,
+legend,
+dt,
+dd,
+th,
+td {
+  color: inherit;
+}
+
+.site-header,
+.site-footer,
+footer {
+  color: var(--text);
+  background: rgba(8, 6, 16, .86) !important;
+  border-color: var(--line);
+  backdrop-filter: blur(18px);
+}
+
+.main-nav a,
+.site-footer a,
+footer a {
+  color: #e8ddff;
+}
+
+.main-nav a:hover,
+.site-footer a:hover,
+footer a:hover {
+  color: #fff;
+}
+
+.page-intro,
+.editor-body,
+.page-shell > p,
+.dashboard-shell > p,
+.section-kicker,
+.eyebrow,
+.muted,
+small {
+  color: var(--muted);
+}
+
+.info-card,
+.feature-item,
+.panel-card,
+.stat-card,
+.auth-card,
+.member-card,
+.member-profile-panel,
+.member-chat,
+.direct-chat-header,
+.member-conversation-panel,
+.member-directory-row,
+.funding-overview,
+.partnership-stats > div,
+.involved-card,
+.program-panel,
+.chat-sidebar,
+.chat-window {
+  color: var(--text);
+  background: linear-gradient(145deg, rgba(24, 18, 38, .94), rgba(13, 17, 31, .9) 58%, rgba(17, 31, 43, .88));
+  border-color: rgba(207, 187, 255, .24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 16px 38px rgba(0, 0, 0, .34), 0 0 24px rgba(127, 92, 190, .08);
+  backdrop-filter: blur(18px);
+}
+
+.info-card p,
+.feature-item p,
+.panel-card p,
+.stat-card span,
+.auth-card p,
+.member-card p,
+.member-profile-panel p,
+.member-chat p,
+.funding-overview small,
+.department-card > p,
+.partner-list p {
+  color: #d3c9e2;
+}
+
+.department-card {
+  color: var(--text);
+  border-color: rgba(224, 207, 255, .23);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09), 0 18px 34px rgba(0, 0, 0, .3);
+}
+
+.department-card.medicine { background: linear-gradient(145deg, #3e2238, #211522); }
+.department-card.engineering { background: linear-gradient(145deg, #20364e, #141c2c); }
+.department-card.law { background: linear-gradient(145deg, #35284d, #1d172b); }
+.department-card.technology { background: linear-gradient(145deg, #1d4037, #13251f); }
+.department-card.science { background: linear-gradient(145deg, #40331f, #241d15); }
+
+.topics span,
+.role-list span,
+.pill,
+.badge,
+.member-filter,
+.list-group li,
+.mini-list-item {
+  color: #eadfff;
+  background: rgba(36, 27, 55, .82);
+  border-color: rgba(207, 187, 255, .22);
+}
+
+.button-primary {
+  color: #fff;
+  background: linear-gradient(135deg, #8063bf, #aa82e7 58%, #d17cae);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 10px 24px rgba(95, 65, 150, .3);
+}
+
+.button-secondary,
+.button-dark,
+.member-filter {
+  color: #f4edff;
+  background: rgba(28, 22, 43, .9);
+  border-color: rgba(207, 187, 255, .28);
+}
+
+input,
+textarea,
+select {
+  color: #f7f1ff;
+  background: rgba(16, 13, 27, .94);
+  border-color: rgba(207, 187, 255, .3);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #a99bbd;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  outline-color: #b79aff;
+  border-color: #b79aff;
+}
+
+table,
+th,
+td,
+.list-group li,
+.mini-list-item {
+  border-color: rgba(207, 187, 255, .2);
+}
+
+.world {
+  color: var(--text);
+  background: rgba(12, 9, 20, .84) !important;
+}
+
+.world .section-kicker,
+.world-copy > p:not(.section-kicker),
+.world .display-heading {
+  color: var(--text);
+}
+
+.theme-label,
+.conversation-header,
+.member-chat-form,
+.chat-topbar,
+.chat-messages,
+.chat-form,
+.chat-notice {
+  color: var(--text);
+  background: rgba(21, 16, 34, .82);
+  border-color: rgba(207, 187, 255, .2);
+}
+
+.message,
+.message.assistant-message {
+  color: var(--text);
+  background: rgba(34, 26, 50, .88);
+  border-color: rgba(207, 187, 255, .2);
+}
+
+.universe-hero {
+  background:
+    radial-gradient(ellipse at 50% 20%, rgba(93, 66, 144, .2), transparent 55%),
+    transparent !important;
+  border-color: var(--line);
+}
+
+.entrance-screen {
+  background: #05030a !important;
+}
+
+.flash {
+  color: #fff;
+  border-color: rgba(207, 187, 255, .25);
+}
+
+@keyframes star-drift {
+  to { transform: translateY(36px); }
+}
+
+@keyframes star-twinkle {
+  from { opacity: .42; }
+  to { opacity: .82; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after {
+    animation: none;
+  }
+}
