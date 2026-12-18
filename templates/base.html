@@ -10,6 +10,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='cosmic-theme.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='world-3d.css') }}">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem("melts-theme")||"night"}catch(e){}</script>
 </head>
 <body class="{% block body_class %}{% endblock %}">
   <header class="site-header">
@@ -70,5 +72,6 @@
     </div>
   </footer>
   <script src="{{ url_for('static', filename='app.js') }}"></script>
+  <script type="module" src="{{ url_for('static', filename='world-3d.js') }}"></script>
 </body>
 </html>

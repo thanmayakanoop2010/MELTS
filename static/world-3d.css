@@ -1,0 +1,295 @@
+/* MELTS 3D world layer. Loads after cosmic-theme.css.
+   Night keeps the MELTS lavender cosmos; day is a warm, cozy café palette. */
+:root {
+  --w-header: rgba(14, 10, 30, .82);
+  --w-panel: rgba(24, 17, 44, .78);
+  --w-panel-solid: #1c1532;
+  --w-edge: #0b0717;
+  --w-accent: #c4b0ff;
+  --w-accent-edge: #6f5bb8;
+  --w-accent-ink: #1a1233;
+  --w-cream: #f1e9ff;
+  --w-soft: #cfc3e6;
+  --w-extrude: #5d49a6;
+  --w-veil: rgba(9, 6, 22, .58);
+  --w-fade: 450ms;
+  --accent: var(--w-accent);
+}
+:root[data-theme=day] {
+  --w-header: rgba(60, 38, 26, .9);
+  --w-panel: rgba(67, 42, 35, .84);
+  --w-panel-solid: #432a23;
+  --w-edge: #24140e;
+  --w-accent: #f7cf89;
+  --w-accent-edge: #b8753a;
+  --w-accent-ink: #3c261a;
+  --w-cream: #fff0cf;
+  --w-soft: #f1dcc0;
+  --w-extrude: #b8753a;
+  --w-veil: rgba(48, 26, 22, .5);
+}
+
+/* ---------- The 3D canvas behind everything ---------- */
+#world-3d {
+  position: fixed !important;
+  inset: 0;
+  z-index: 0 !important;
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+}
+html.has-3d,
+html.has-3d body,
+html.has-3d .entrance-page main,
+html.has-3d .entrance-screen {
+  background: transparent !important;
+}
+html.has-3d body::before { display: none; }
+/* body::after becomes a veil that keeps text readable over the scene. */
+html.has-3d body::after {
+  display: block;
+  opacity: 1;
+  animation: none;
+  background: var(--w-veil);
+  backdrop-filter: blur(5px) saturate(1.1);
+  transition: background var(--w-fade) ease;
+}
+html.has-3d body.entrance-page::after {
+  backdrop-filter: none;
+  background:
+    linear-gradient(180deg, rgba(10, 6, 22, .5), transparent 22%, transparent 70%, rgba(10, 6, 22, .6)),
+    radial-gradient(ellipse at 50% 48%, rgba(10, 6, 22, .28), transparent 62%);
+}
+html.has-3d[data-theme=day] body.entrance-page::after {
+  background:
+    linear-gradient(180deg, rgba(60, 30, 20, .42), transparent 22%, transparent 70%, rgba(60, 30, 20, .5)),
+    radial-gradient(ellipse at 50% 48%, rgba(60, 30, 20, .22), transparent 62%);
+}
+html.has-3d .entrance-screen::before { opacity: .55; }
+html.has-3d .entrance-stars { opacity: .6; }
+
+/* Smooth day/night crossfade for the UI. */
+.site-header, .site-footer, .theme-toggle button, .button,
+.info-card, .feature-item, .panel-card, .stat-card, .impact-stat, .page-shell.narrow-page {
+  transition: background-color var(--w-fade) ease, color var(--w-fade) ease, border-color var(--w-fade) ease,
+    box-shadow 200ms ease, transform 200ms ease;
+}
+
+/* ---------- Header and footer ---------- */
+html .site-header {
+  background: var(--w-header) !important;
+  border-bottom: 2px solid var(--w-accent);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .25), 0 14px 34px rgba(0, 0, 0, .32);
+  backdrop-filter: blur(16px);
+}
+html .site-footer {
+  background: var(--w-header) !important;
+  border-top: 2px solid var(--w-accent);
+  color: var(--w-soft);
+}
+html .main-nav a,
+html .site-footer a { color: var(--w-cream); }
+html .main-nav a { position: relative; font-weight: 700; }
+html .main-nav a:hover { color: var(--w-accent); background: rgba(255, 255, 255, .06); }
+html .main-nav a[aria-current=page] { color: var(--w-accent); }
+html .main-nav a[aria-current=page]::after {
+  content: "";
+  position: absolute;
+  left: .6rem;
+  right: .6rem;
+  bottom: 0;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--w-accent);
+  box-shadow: 0 2px 0 var(--w-accent-edge);
+}
+@media (max-width: 900px) {
+  html .main-nav { background: var(--w-panel-solid); border-color: rgba(255, 255, 255, .14); }
+  html .menu-button { background: var(--w-panel-solid); border-color: var(--w-accent); }
+  html .menu-button span { background: var(--w-cream); }
+}
+
+/* ---------- Day / night toggle ---------- */
+.theme-toggle {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex-shrink: 0;
+  padding: 3px;
+  border: 2px solid var(--w-accent-edge);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .28);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, .4), 0 1px 0 rgba(255, 255, 255, .1);
+}
+.theme-toggle button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  padding: .38rem .8rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--w-cream);
+  font: 800 .85rem "Nunito", sans-serif;
+  cursor: pointer;
+}
+html .theme-toggle button:hover { transform: none; color: var(--w-accent); }
+.theme-toggle button[aria-pressed=true] {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--w-accent) 75%, white), var(--w-accent));
+  color: var(--w-accent-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 3px 0 var(--w-accent-edge), 0 5px 10px rgba(0, 0, 0, .3);
+}
+html .theme-toggle button[aria-pressed=true]:hover { color: var(--w-accent-ink); }
+.theme-toggle button:focus-visible { outline: 3px solid var(--w-accent); outline-offset: 2px; }
+.theme-toggle.is-floating {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 20;
+  background: var(--w-header);
+  backdrop-filter: blur(12px);
+}
+.user-actions { display: flex; align-items: center; }
+
+/* ---------- 3D clay buttons ---------- */
+html .button {
+  border: 0;
+  border-radius: 14px;
+  font-weight: 800;
+  transform: translateY(0);
+}
+html .button-primary {
+  color: var(--w-accent-ink);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--w-accent) 70%, white), var(--w-accent));
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .6), 0 5px 0 var(--w-accent-edge), 0 12px 20px rgba(0, 0, 0, .32);
+}
+html .button-secondary,
+html .button-dark {
+  color: var(--w-cream);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--w-panel-solid) 80%, white), var(--w-panel-solid));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 5px 0 var(--w-edge), 0 12px 20px rgba(0, 0, 0, .32);
+}
+html .button:hover { transform: translateY(-2px); }
+html .button:active {
+  transform: translateY(4px);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, .25), 0 1px 0 var(--w-edge), 0 4px 8px rgba(0, 0, 0, .25);
+}
+
+/* Entrance destination buttons get a physical edge in their own colour. */
+.home-button { --edge: #4f3f8c; }
+.about-button { --edge: #3d6688; }
+.melts-button { --edge: #5b4691; }
+.team-button { --edge: #8a3f63; }
+.impact-button { --edge: #3c6e4c; }
+html .destination-button {
+  border: 0;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .5), inset 0 -4px 8px rgba(0, 0, 0, .12),
+    0 7px 0 var(--edge), 0 18px 28px rgba(0, 0, 0, .45);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, .22);
+}
+html .destination-button:hover,
+html .destination-button:focus-visible {
+  transform: translateY(-4px);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .5), inset 0 -4px 8px rgba(0, 0, 0, .12),
+    0 11px 0 var(--edge), 0 24px 32px rgba(0, 0, 0, .45);
+}
+html .destination-button:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+html .destination-button:active {
+  transform: translateY(6px);
+  box-shadow: inset 0 3px 6px rgba(0, 0, 0, .2), 0 1px 0 var(--edge), 0 6px 10px rgba(0, 0, 0, .35);
+}
+
+/* ---------- Headings with depth ---------- */
+html .entrance-copy h1,
+html .page-shell h1 {
+  color: var(--w-cream);
+  text-shadow: 0 1px 0 var(--w-extrude), 0 2px 0 var(--w-extrude), 0 3px 0 var(--w-extrude),
+    0 4px 0 color-mix(in srgb, var(--w-extrude) 70%, black), 0 10px 18px rgba(0, 0, 0, .5);
+}
+html .eyebrow,
+html .section-kicker {
+  color: var(--w-accent);
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+html .destination-prompt {
+  width: fit-content;
+  max-width: 92vw;
+  padding: .7rem 1.6rem;
+  border: 2px solid var(--w-accent-edge);
+  border-radius: 20px;
+  background: var(--w-panel);
+  color: var(--w-cream);
+  text-shadow: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15), 0 5px 0 var(--w-edge), 0 16px 28px rgba(0, 0, 0, .35);
+  backdrop-filter: blur(10px);
+}
+
+/* ---------- Page text ---------- */
+html .page-shell p:not(.eyebrow),
+html .page-intro { color: var(--w-soft); }
+html .page-shell.narrow-page {
+  min-height: 0;
+  margin: 3rem auto;
+  padding: 2.5rem clamp(1.4rem, 4vw, 3rem);
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 28px;
+  background: var(--w-panel);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15), 0 8px 0 var(--w-edge), 0 30px 60px rgba(0, 0, 0, .4);
+  backdrop-filter: blur(14px);
+}
+html .text-link { color: var(--w-accent); font-weight: 800; }
+html .static-page-notice {
+  background: var(--w-panel);
+  color: var(--w-soft);
+  border-color: rgba(255, 255, 255, .14);
+}
+
+/* ---------- Tilting 3D cards ---------- */
+html :is(.info-card, .feature-item, .panel-card, .stat-card, .member-card, .impact-stat, .impact-secondary article, .involved-card) {
+  color: var(--w-cream);
+  border: 1px solid rgba(255, 255, 255, .13);
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, .13), transparent 55%),
+    var(--w-panel);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 -2px 0 rgba(0, 0, 0, .25),
+    0 6px 0 var(--w-edge), 0 22px 40px rgba(0, 0, 0, .38);
+}
+html :is(.info-card, .feature-item, .panel-card, .stat-card, .member-card, .department-card, .impact-stat, .impact-secondary article, .involved-card) {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--lift, 0px));
+  will-change: transform;
+}
+html .department-card {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 6px 0 rgba(0, 0, 0, .45), 0 22px 40px rgba(0, 0, 0, .38);
+}
+html :is(.info-card, .feature-item, .panel-card, .stat-card, .member-card, .department-card, .impact-stat, .impact-secondary article, .involved-card):hover {
+  --lift: -6px;
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--lift));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 -2px 0 rgba(0, 0, 0, .25),
+    0 10px 0 var(--w-edge), 0 32px 50px rgba(0, 0, 0, .45);
+}
+html :is(.info-card, .feature-item, .panel-card) p { color: var(--w-soft); }
+html :is(.impact-stat, .impact-secondary) strong { color: var(--w-accent); }
+
+html .badge {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 3px 0 rgba(0, 0, 0, .35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html :is(.info-card, .feature-item, .panel-card, .stat-card, .member-card, .department-card, .impact-stat, .impact-secondary article, .involved-card),
+  html :is(.info-card, .feature-item, .panel-card, .stat-card, .member-card, .department-card, .impact-stat, .impact-secondary article, .involved-card):hover {
+    transform: none;
+  }
+  html .button:hover, html .destination-button:hover { transform: none; }
+}
+
+/* Small screens: compact icon-only toggle that clears the welcome heading. */
+@media (max-width: 700px) {
+  .theme-toggle button { padding: .34rem .55rem; font-size: 0; gap: 0; }
+  .theme-toggle button span { font-size: .95rem; }
+  .theme-toggle.is-floating { top: 10px; right: 10px; }
+  html .entrance-page .entrance-screen { padding-top: 58px; }
+}
