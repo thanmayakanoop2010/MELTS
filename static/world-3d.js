@@ -569,8 +569,8 @@ async function buildWorld() {
 
   const isEntrance = document.body.classList.contains('entrance-page');
   const resize = () => {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    const w = canvas.clientWidth || window.innerWidth;
+    const h = canvas.clientHeight || window.innerHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.fov = camera.aspect < 0.8 ? 62 : camera.aspect < 1.2 ? 52 : 42;
@@ -658,6 +658,15 @@ async function buildWorld() {
   update();
 }
 
+// On small screens the menu scrolls sideways: bring the current page's pill into view.
+function revealCurrentNavItem() {
+  const nav = document.querySelector('.main-nav');
+  const current = nav && nav.querySelector('a[aria-current="page"]');
+  if (!current || nav.scrollWidth <= nav.clientWidth) return;
+  nav.scrollLeft = current.offsetLeft - (nav.clientWidth - current.offsetWidth) / 2;
+}
+
 buildToggle();
+revealCurrentNavItem();
 enableTilt();
 buildWorld();
