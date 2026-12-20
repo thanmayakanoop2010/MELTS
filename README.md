@@ -27,6 +27,7 @@ MELTS/
 ├── team.html        # Standalone Our Team page
 ├── impact.html      # Standalone Impact page
 ├── workshops.html   # Standalone Workshops page
+├── quiz.html        # Career discovery quiz (elementary, middle, high school)
 ├── universe.html    # Legacy interactive MELTS Universe experience
 ├── styles.css       # Static marketing page styles
 ├── app.js           # Static marketing page interactions

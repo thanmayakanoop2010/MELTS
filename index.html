@@ -35,6 +35,7 @@
         <div class="logo-aura" aria-hidden="true"></div>
         <div class="logo-art">
           <img class="entrance-logo" src="static/melts-logo.png" alt="MELTS: Medicine, Engineering, Law, Technology, and Science">
+          <a class="find-yourself-button" href="quiz.html"><span aria-hidden="true">✨</span> Find Yourself</a>
           <div class="m-stethoscope" aria-hidden="true">
             <img src="static/melts-stethoscope.png" alt="">
             <svg class="stethoscope-heart" viewBox="0 0 64 64">
@@ -89,40 +90,32 @@
             <path d="m88 108 38 4-2 5-38-4Z" fill="#644492" stroke="#d7c0ff" stroke-width="1.5" stroke-linejoin="round"/>
             <path d="m44 100 19 2m4 1 18 2m5 1 18 2m5 1 18 2" fill="none" stroke="#f1e7ff" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>
           </svg>
-          <svg class="l-balance-scale" viewBox="0 0 120 150" aria-hidden="true">
+          <svg class="l-book" viewBox="0 0 120 84" aria-hidden="true">
             <defs>
-              <linearGradient id="scale-purple" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#dfcaff"/>
-                <stop offset=".55" stop-color="#9b72dc"/>
-                <stop offset="1" stop-color="#5a378f"/>
+              <linearGradient id="book-cover" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#b68cff"/>
+                <stop offset="1" stop-color="#5a3594"/>
               </linearGradient>
-              <linearGradient id="scale-gold" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#fff0a5"/>
-                <stop offset=".55" stop-color="#edbb55"/>
-                <stop offset="1" stop-color="#ad6b22"/>
+              <linearGradient id="book-page-left" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#fffaf0"/>
+                <stop offset="1" stop-color="#e8d8b8"/>
+              </linearGradient>
+              <linearGradient id="book-page-right" x1="1" y1="0" x2="0" y2="0">
+                <stop offset="0" stop-color="#fffaf0"/>
+                <stop offset="1" stop-color="#e8d8b8"/>
               </linearGradient>
             </defs>
-            <ellipse cx="60" cy="137" rx="31" ry="8" fill="#33205e" opacity=".85"/>
-            <path d="M60 42v83M45 135q15-18 30 0Z" fill="url(#scale-purple)" stroke="#382264" stroke-width="4" stroke-linejoin="round"/>
-            <path d="M49 126h22" stroke="#e8d8ff" stroke-width="3" stroke-linecap="round"/>
-            <g class="scale-swing">
-              <path d="M11 35h98" fill="none" stroke="#3b245f" stroke-width="10" stroke-linecap="round"/>
-              <path d="M11 33h98" fill="none" stroke="url(#scale-gold)" stroke-width="5" stroke-linecap="round"/>
-              <g class="scale-pan scale-pan-left">
-                <path d="M20 35v39M9 74h22M9 74q11 21 22 0" fill="none" stroke="#4b2d70" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M9 74q11 21 22 0Z" fill="url(#scale-purple)" stroke="#392365" stroke-width="2.5" stroke-linejoin="round"/>
-                <path d="M11 76h18Q20 91 11 76Z" fill="url(#scale-gold)"/>
-                <path d="M13 77Q20 74 27 77" fill="none" stroke="#fff0a5" stroke-width="1.4" stroke-linecap="round"/>
-              </g>
-              <g class="scale-pan scale-pan-right">
-                <path d="M100 35v39M89 74h22M89 74q11 21 22 0" fill="none" stroke="#4b2d70" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M89 74q11 21 22 0Z" fill="url(#scale-purple)" stroke="#392365" stroke-width="2.5" stroke-linejoin="round"/>
-                <path d="M91 76h18Q100 91 91 76Z" fill="url(#scale-gold)"/>
-                <path d="M93 77Q100 74 107 77" fill="none" stroke="#fff0a5" stroke-width="1.4" stroke-linecap="round"/>
-              </g>
-              <circle cx="60" cy="34" r="9" fill="url(#scale-purple)" stroke="#382264" stroke-width="3"/>
-              <circle cx="60" cy="34" r="3" fill="url(#scale-gold)"/>
+            <path d="M4 22Q32 16 60 26Q88 16 116 22V70Q88 64 60 74Q32 64 4 70Z" fill="url(#book-cover)" stroke="#33205f" stroke-width="3.5" stroke-linejoin="round"/>
+            <path d="M60 24Q36 12 10 18V64Q36 58 60 69Z" fill="url(#book-page-left)" stroke="#4b2d70" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M18 28Q34 24 52 30M18 36Q34 32 52 38M18 44Q34 40 52 46M18 52Q28 49 44 53" fill="none" stroke="#cdb68e" stroke-width="2" stroke-linecap="round"/>
+            <path d="M60 24Q84 12 110 18V64Q84 58 60 69Z" fill="url(#book-page-right)" stroke="#4b2d70" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M102 28Q86 24 68 30M102 36Q86 32 68 38M102 44Q86 40 68 46M102 52Q92 49 76 53" fill="none" stroke="#cdb68e" stroke-width="2" stroke-linecap="round"/>
+            <g class="flip-page">
+              <path d="M60 24Q84 12 110 18V64Q84 58 60 69Z" fill="url(#book-page-right)" stroke="#4b2d70" stroke-width="1.6" stroke-linejoin="round"/>
+              <path d="M102 28Q86 24 68 30M102 36Q86 32 68 38M102 44Q86 40 68 46M102 52Q92 49 76 53" fill="none" stroke="#cdb68e" stroke-width="2" stroke-linecap="round"/>
             </g>
+            <path d="M60 24V70" stroke="#4b2d70" stroke-width="2" stroke-linecap="round"/>
+            <path d="M64 70v12l4-3 4 3V70" fill="#ff647f" stroke="#a90d37" stroke-width="1.5" stroke-linejoin="round"/>
           </svg>
           <svg class="s-science-symbol" viewBox="0 0 220 220" aria-hidden="true">
             <defs>

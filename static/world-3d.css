@@ -251,16 +251,8 @@ html .section-kicker {
   text-transform: uppercase;
 }
 html .destination-prompt {
-  width: fit-content;
-  max-width: 92vw;
-  padding: .7rem 1.6rem;
-  border: 2px solid var(--w-accent-edge);
-  border-radius: 20px;
-  background: var(--w-panel);
   color: var(--w-cream);
-  text-shadow: none;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15), 0 5px 0 var(--w-edge), 0 16px 28px rgba(0, 0, 0, .35);
-  backdrop-filter: blur(10px);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, .35), 0 0 14px rgba(0, 0, 0, .55);
 }
 
 /* ---------- Page text ---------- */
@@ -329,3 +321,63 @@ html .badge {
   .theme-toggle.is-floating { top: 10px; right: 10px; }
   html .entrance-page .entrance-screen { padding-top: 58px; }
 }
+
+/* ---------- Footer contact line ---------- */
+html .site-footer .footer-info {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .3rem;
+}
+html .site-footer .footer-info p { margin: 0; }
+html .site-footer .footer-contact { color: var(--w-soft); font-size: .95em; }
+html .site-footer .footer-contact a {
+  color: var(--w-accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+html .site-footer .footer-contact a:hover { color: var(--w-cream); }
+
+/* ---------- "Find Yourself" button under the MELTS logo (links to the career quiz) ---------- */
+.find-yourself-button {
+  position: absolute;
+  z-index: 6;
+  top: 92%;
+  left: 50%;
+  translate: -50% 0;
+  display: inline-flex;
+  align-items: center;
+  gap: .45em;
+  padding: .75em 2.1em;
+  border: 2px solid var(--w-accent, #c4b0ff);
+  border-radius: 18px;
+  background: var(--w-panel, rgba(24, 17, 44, .85));
+  color: var(--w-cream, #f1e9ff);
+  font: 900 clamp(15px, 1.6vw, 21px) "Nunito", sans-serif;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-decoration: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15), 0 5px 0 var(--w-edge, #0b0717),
+    0 16px 28px rgba(0, 0, 0, .35), 0 0 22px color-mix(in srgb, var(--w-accent, #c4b0ff) 30%, transparent);
+  backdrop-filter: blur(10px);
+  transition: transform 200ms ease, box-shadow 200ms ease, color 200ms ease;
+}
+html .find-yourself-button:hover,
+html .find-yourself-button:focus-visible {
+  transform: translateY(-3px);
+  color: var(--w-accent, #c4b0ff);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 8px 0 var(--w-edge, #0b0717),
+    0 22px 32px rgba(0, 0, 0, .4), 0 0 28px color-mix(in srgb, var(--w-accent, #c4b0ff) 45%, transparent);
+}
+.find-yourself-button:focus-visible { outline: 3px solid var(--w-accent, #c4b0ff); outline-offset: 4px; }
+html .find-yourself-button:active {
+  transform: translateY(4px);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, .3), 0 1px 0 var(--w-edge, #0b0717), 0 6px 10px rgba(0, 0, 0, .3);
+}
+@media (prefers-reduced-motion: reduce) {
+  html .find-yourself-button:hover, html .find-yourself-button:active { transform: none; }
+}
+
+/* Centre the welcome-screen destination buttons under the logo. */
+html .destination-nav { margin-inline: auto; }

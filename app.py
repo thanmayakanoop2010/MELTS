@@ -428,6 +428,11 @@ def delete_workshop(workshop_id):
     return redirect(url_for("workshops"))
 
 
+@app.route("/career-quiz")
+def career_quiz():
+    return render_template("career_quiz.html")
+
+
 @app.route("/partnerships")
 def partnerships():
     content = SiteContent.query.filter_by(key="partnerships").first()

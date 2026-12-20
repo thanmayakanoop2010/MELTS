@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#05030a">
+  <meta name="description" content="Take the MELTS career quiz: discover careers in Medicine, Engineering, Law, Technology, and Science that match what you enjoy.">
+  <title>MELTS | Career Quiz</title>
+  <link rel="icon" type="image/png" href="static/melts-logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="static/styles.css">
+  <link rel="stylesheet" href="static/cosmic-theme.css">
+  <link rel="stylesheet" href="static/world-3d.css">
+  <link rel="stylesheet" href="static/career-quiz.css">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem("melts-theme")||"night"}catch(e){}</script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand-wrap">
+      <a class="brand" href="index.html">
+        <img class="melts-wordmark" src="static/melts-wordmark.png" alt="MELTS">
+      </a>
+    </div>
+    <nav class="main-nav" id="main-nav" aria-label="Primary navigation">
+      <a href="index.html">Home</a>
+      <a href="about.html">About</a>
+      <a href="explore.html">Explore</a>
+      <a href="team.html">Our Team</a>
+      <a href="impact.html">Impact</a>
+      <a href="workshops.html">Workshops</a>
+      <a href="quiz.html" aria-current="page">Career Quiz</a>
+    </nav>
+    <button class="menu-button" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="main-nav">
+      <span></span><span></span>
+    </button>
+  </header>
+
+  <main>
+    <section class="page-shell quiz-shell">
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">career quiz</p>
+          <h1>What could you become?</h1>
+        </div>
+      </div>
+      <div id="career-quiz" data-division-url="division.html?slug=" aria-live="polite">
+        <noscript><p class="static-page-notice">The career quiz needs JavaScript turned on.</p></noscript>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div>
+      <a class="brand brand-small" href="index.html">
+        <img class="melts-wordmark melts-wordmark-footer" src="static/melts-wordmark.png" alt="MELTS">
+      </a>
+      <div class="footer-info">
+        <p>Medicine • Engineering • Law • Technology • Science</p>
+        <p class="footer-contact">Contact us: <a href="mailto:melts.program@gmail.com">melts.program@gmail.com</a></p>
+      </div>
+    </div>
+    <div class="footer-pages">
+      <a href="explore.html">Explore</a>
+      <a href="team.html">Our Team</a>
+      <a href="impact.html">Impact</a>
+      <a href="workshops.html">Workshops</a>
+      <a href="quiz.html">Career Quiz</a>
+    </div>
+  </footer>
+  <script src="static/career-quiz.js"></script>
+  <script src="static/app.js"></script>
+  <script type="module" src="static/world-3d.js"></script>
+</body>
+</html>

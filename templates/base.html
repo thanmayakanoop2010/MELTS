@@ -27,6 +27,7 @@
       <a href="{{ url_for('team_page') }}">Our Team</a>
       <a href="{{ url_for('impact') }}">Impact</a>
       <a href="{{ url_for('workshops') }}">Workshops</a>
+      <a href="{{ url_for('career_quiz') }}">Career Quiz</a>
     </nav>
     <button class="menu-button" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="main-nav">
       <span></span><span></span>
@@ -63,7 +64,10 @@
   <footer class="site-footer">
     <div>
       <a class="brand brand-small" href="{{ url_for('home') }}"><img class="melts-wordmark melts-wordmark-footer" src="{{ url_for('static', filename='melts-wordmark.png') }}" alt="MELTS"></a>
-      <p>Medicine • Engineering • Law • Technology • Science</p>
+      <div class="footer-info">
+        <p>Medicine • Engineering • Law • Technology • Science</p>
+        <p class="footer-contact">Contact us: <a href="mailto:melts.program@gmail.com">melts.program@gmail.com</a></p>
+      </div>
     </div>
     <div>
       <a href="{{ url_for('contact') }}">Contact</a>
