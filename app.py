@@ -48,7 +48,25 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = os.environ.get("SESSION_COOKIE_SECURE", "").lower() in {"1", "true", "yes"}
 app.config["MAX_CONTENT_LENGTH"] = 40 * 1024 * 1024
 # The GitHub Pages copy of the site reads public content from this app.
-STATIC_SITE_ORIGIN = os.environ.get("STATIC_SITE_ORIGIN", "https://thanmayakanoop2010.github.io").rstrip("/")
+# Addresses of the public (GitHub Pages) copy; comma-separated in the environment.
+STATIC_SITE_ORIGINS = [
+    origin.strip().rstrip("/")
+    for origin in os.environ.get(
+        "STATIC_SITE_ORIGIN",
+        "https://themeltsprogram.com,https://www.themeltsprogram.com,https://thanmayakanoop2010.github.io",
+    ).split(",")
+    if origin.strip()
+]
+STATIC_SITE_ORIGIN = STATIC_SITE_ORIGINS[0]
+PUBLIC_SITE_URL = os.environ.get("PUBLIC_SITE_URL", "https://themeltsprogram.com").rstrip("/")
+
+
+def allow_static_site(response):
+    """Let the public copy of the site read this response (CORS)."""
+    origin = request.headers.get("Origin", "").rstrip("/")
+    response.headers["Access-Control-Allow-Origin"] = origin if origin in STATIC_SITE_ORIGINS else STATIC_SITE_ORIGIN
+    response.headers["Vary"] = "Origin"
+    return response
 
 UPLOAD_FOLDER.mkdir(exist_ok=True)
 
@@ -554,9 +572,52 @@ def load_user(user_id):
     return db.session.get(User, int(user_id))
 
 
+# Render pages that have a copy on the public site. Search engines are pointed at the
+# public copy; every other page here (login, chat, dashboards, admin) is marked noindex.
+PUBLIC_COPIES = {
+    "home": "",
+    "about": "about.html",
+    "divisions": "explore.html",
+    "team_page": "team.html",
+    "impact": "impact.html",
+    "workshops": "workshops.html",
+    "career_quiz": "quiz.html",
+    "contact": "contact.html",
+}
+
+
+def seo_canonical():
+    if request.endpoint == "division_detail" and request.view_args:
+        return f"{PUBLIC_SITE_URL}/division.html?slug={request.view_args.get('slug', '')}"
+    if request.endpoint in PUBLIC_COPIES:
+        return f"{PUBLIC_SITE_URL}/{PUBLIC_COPIES[request.endpoint]}"
+    return ""
+
+
+@app.route("/robots.txt")
+def robots_txt():
+    lines = [
+        "# The public MELTS website is " + PUBLIC_SITE_URL,
+        "User-agent: *",
+        "Disallow: /admin",
+        "Disallow: /api/",
+        "Disallow: /chat",
+        "Disallow: /dashboard",
+        "Disallow: /profile",
+        "Disallow: /members",
+        "Disallow: /department",
+        "Disallow: /team/manage",
+        "",
+        f"Sitemap: {PUBLIC_SITE_URL}/sitemap.xml",
+    ]
+    return Response("\n".join(lines) + "\n", mimetype="text/plain")
+
+
 @app.context_processor
 def inject_globals():
+    canonical = seo_canonical() if request else ""
     return {
+        "seo_canonical": canonical,
         "role_labels": ROLE_LABELS,
         "is_officer": current_user.is_authenticated and current_user.role == "officer",
         "can_use_member_space": can_chat(current_user),
@@ -963,7 +1024,7 @@ def send_contact_email(message):
 def contact_return_url(value, sent):
     """Send people from the GitHub Pages copy back to it; everyone else to /contact."""
     value = str(value or "")
-    if value.startswith(STATIC_SITE_ORIGIN + "/") and len(value) < 300:
+    if any(value.startswith(origin + "/") for origin in STATIC_SITE_ORIGINS) and len(value) < 300:
         base = value.split("#")[0].split("?")[0]
         return base + ("?sent=1" if sent else "?sent=0") + "#contact-form"
     return url_for("contact", sent=1 if sent else None) + "#contact-form"
@@ -2233,7 +2294,7 @@ def stored_file(file_id, name):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
     response.headers["Content-Disposition"] = f'{"inline" if inline else "attachment"}; filename="{stored.filename}"'
-    response.headers["Access-Control-Allow-Origin"] = STATIC_SITE_ORIGIN
+    allow_static_site(response)
     return response
 
 
@@ -2309,7 +2370,7 @@ def api_site_info():
             ],
         }
     response = jsonify(data)
-    response.headers["Access-Control-Allow-Origin"] = STATIC_SITE_ORIGIN
+    allow_static_site(response)
     response.headers["Cache-Control"] = "public, max-age=60"
     return response
 

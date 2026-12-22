@@ -197,7 +197,19 @@ const notFound = document.getElementById("division-not-found");
 
 if (division) {
   const look = divisionLook[normalizedSlug];
-  document.title = "MELTS | " + division.name;
+  document.title = "MELTS " + division.name + " | Careers, Presentations & Activities";
+  // One HTML file serves all five divisions, so give search engines each division's own address.
+  const seoUrl = "https://themeltsprogram.com/division.html?slug=" + normalizedSlug;
+  const seoDescription = "Explore MELTS " + division.name + ": careers with pay and education info, presentations, hands-on activities, photos and videos.";
+  const setAttr = (id, attr, value) => { const node = document.getElementById(id); if (node) node.setAttribute(attr, value); };
+  setAttr("seo-canonical", "href", seoUrl);
+  setAttr("seo-og-url", "content", seoUrl);
+  setAttr("seo-og-title", "content", document.title);
+  setAttr("seo-og-description", "content", seoDescription);
+  if (document.getElementById("seo-canonical")) {
+    const description = document.querySelector('meta[name="description"]');
+    if (description) description.setAttribute("content", seoDescription);
+  }
   page.style.setProperty("--div-color", look.color);
   document.getElementById("division-icon").textContent = look.icon;
   // The Flask app fills these from the database; the static copy fills them here.

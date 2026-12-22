@@ -49,7 +49,10 @@ def test_monthly_theme_shows_on_explore_and_feed(client, officer):
     assert theme.encode() in client.get('/divisions').data
     feed = client.get('/api/site-info')
     assert feed.get_json()['monthlyTheme'] == theme
-    assert feed.headers['Access-Control-Allow-Origin'] == 'https://thanmayakanoop2010.github.io'
+    assert feed.headers['Access-Control-Allow-Origin'] == 'https://themeltsprogram.com'
+    for origin in ['https://themeltsprogram.com', 'https://thanmayakanoop2010.github.io']:
+        assert client.get('/api/site-info', headers={'Origin': origin}).headers['Access-Control-Allow-Origin'] == origin
+    assert client.get('/api/site-info', headers={'Origin': 'https://evil.example'}).headers['Access-Control-Allow-Origin'] != 'https://evil.example'
 
 
 def test_impact_numbers_can_be_edited_and_deleted(client, officer):

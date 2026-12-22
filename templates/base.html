@@ -4,6 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}MELTS{% endblock %}</title>
+  {% if seo_canonical %}
+  <link rel="canonical" href="{{ seo_canonical }}">
+  {% else %}
+  <meta name="robots" content="noindex, follow">
+  {% endif %}
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='melts-logo.png') }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

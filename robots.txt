@@ -1,0 +1,7 @@
+# MELTS public website (https://themeltsprogram.com)
+# Personal pages (my-list.html, account.html) are kept out of search results
+# with a "noindex" tag, so they are not blocked here (Google must read the tag).
+User-agent: *
+Allow: /
+
+Sitemap: https://themeltsprogram.com/sitemap.xml
