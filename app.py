@@ -696,7 +696,8 @@ def register():
         requested_role = request.form.get("requested_role", "student").strip().lower()
         department = request.form.get("department", "").strip()
         reason = request.form.get("reason", "").strip()
-        if requested_role not in ROLE_LABELS or requested_role == "pending":
+        # Nobody can sign up as an officer: the only officer comes from the server settings.
+        if requested_role not in ROLE_LABELS or requested_role in {"pending", "officer"}:
             requested_role = "student"
 
         if not first_name or not last_name or not email or not password:
@@ -942,11 +943,20 @@ def manage_approvals():
         return redirect(url_for("admin_dashboard"))
 
     if approve == "approve":
+        if role not in ROLE_LABELS or role in {"officer", "pending"}:
+            flash("Only the main MELTS officer account can have officer access.", "error")
+            return redirect(url_for("admin_dashboard"))
+        if user.role == "officer":
+            flash("The main officer account can't be changed here.", "error")
+            return redirect(url_for("admin_dashboard"))
         user.role = role
         user.department = department or user.department
         user.approved = True
         flash(f"{user.first_name} {user.last_name} was approved as {ROLE_LABELS.get(role, role)}.", "success")
     else:
+        if user.role == "officer":
+            flash("The main officer account can't be changed here.", "error")
+            return redirect(url_for("admin_dashboard"))
         user.role = "pending"
         user.approved = False
         flash(f"{user.first_name} {user.last_name} was rejected and remains pending.", "warning")

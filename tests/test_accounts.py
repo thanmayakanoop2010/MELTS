@@ -98,3 +98,31 @@ def test_login_next_only_allows_this_site(client, student):
 def test_new_pages_render(client):
     for path in ['/division/medicine', '/my-list', '/career-quiz', '/register', '/login']:
         assert client.get(path).status_code == 200, path
+
+
+def test_nobody_can_become_an_officer(client):
+    email = f'sneaky-{uuid4().hex[:8]}@test.com'
+    client.get('/logout')
+    client.post('/register', data={
+        'first_name': 'Sam', 'last_name': 'Sneaky', 'email': email,
+        'password': 'StrongPass1!', 'requested_role': 'officer',
+    })
+    with app.app_context():
+        user = User.query.filter_by(email=email).first()
+        assert user.role == 'student'
+        assert user.requested_role == 'student'
+        user_id = user.id
+        boss = User(first_name='Main', last_name='Officer', email=f'boss-{uuid4().hex[:8]}@test.com',
+                    requested_role='officer', role='officer', approved=True)
+        boss.set_password('StrongPass1!')
+        db.session.add(boss)
+        db.session.commit()
+        boss_email, boss_id = boss.email, boss.id
+    client.get('/logout')
+    client.post('/login', data={'email': boss_email, 'password': 'StrongPass1!'})
+    client.post('/admin/approvals', data={'user_id': str(user_id), 'role': 'officer', 'approve': 'approve'})
+    with app.app_context():
+        assert db.session.get(User, user_id).role == 'student'
+        db.session.delete(db.session.get(User, user_id))
+        db.session.delete(db.session.get(User, boss_id))
+        db.session.commit()
