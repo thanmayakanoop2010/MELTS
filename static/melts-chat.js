@@ -125,17 +125,7 @@
     intro.append(make("p", "", room ? `This is the start of the ${room.name} chat. ${room.topic}.` : `This is the start of your private conversation with ${person.name}.`));
     feed.append(intro);
 
-    const memberIds = room ? room.members : [data.me, person.id];
-    $("chat-members-title").textContent = `${room ? "Members" : "In this chat"} — ${memberIds.length}`;
-    const list = $("chat-members");
-    list.replaceChildren();
-    memberIds.map((id) => people.get(id)).filter(Boolean).forEach((member) => {
-      const li = make("li", "chat-member");
-      const copy = make("span", "chat-item-copy");
-      copy.append(make("strong", "", member.id === data.me ? `${member.name} (you)` : member.name), make("small", "", member.role));
-      li.append(avatar(member), copy);
-      list.append(li);
-    });
+    renderMembers(room, person);
 
     const url = new URL(window.location.href);
     url.search = target.type === "room" ? `?room=${target.id}` : `?member=${target.id}`;
@@ -143,6 +133,73 @@
     refresh(true);
     input.focus({ preventScroll: true });
   }
+
+  function memberRow(member, button) {
+    const li = make("li", "chat-member");
+    const copy = make("span", "chat-item-copy");
+    copy.append(make("strong", "", member.id === data.me ? `${member.name} (you)` : member.name), make("small", "", member.role));
+    li.append(avatar(member), copy);
+    if (button) li.append(button);
+    return li;
+  }
+
+  function manageButton(room, member, action) {
+    const button = make("button", `chat-manage chat-manage-${action}`, action === "remove" ? "Remove" : "Add back");
+    button.type = "button";
+    button.setAttribute("aria-label", `${action === "remove" ? "Remove" : "Add back"} ${member.name} ${action === "remove" ? "from" : "to"} ${room.name}`);
+    button.addEventListener("click", async () => {
+      if (action === "remove" && !window.confirm(`Remove ${member.name} from ${room.name}? They won't see this group anymore.`)) return;
+      button.disabled = true;
+      try {
+        const response = await fetch(`/chat/room/${encodeURIComponent(room.id)}/members/${member.id}`, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ action }),
+        });
+        if (!response.ok) throw new Error();
+        room.removed = room.removed || [];
+        if (action === "remove") {
+          room.members = room.members.filter((id) => id !== member.id);
+          room.removed.push(member.id);
+        } else {
+          room.removed = room.removed.filter((id) => id !== member.id);
+          room.members.push(member.id);
+        }
+        const count = document.querySelector(`.chat-item[data-key="room:${room.id}"] small`);
+        if (count) count.textContent = `${room.members.length} member${room.members.length === 1 ? "" : "s"}`;
+        renderMembers(room, null);
+      } catch (error) {
+        button.disabled = false;
+        window.alert("That didn't work. Please try again.");
+      }
+    });
+    return button;
+  }
+
+  function renderMembers(room, person) {
+    const memberIds = room ? room.members : [data.me, person.id];
+    $("chat-members-title").textContent = `${room ? "Members" : "In this chat"} — ${memberIds.length}`;
+    const list = $("chat-members");
+    list.replaceChildren();
+    memberIds.map((id) => people.get(id)).filter(Boolean).forEach((member) => {
+      const canRemove = room && data.canManage && member.id !== data.me && member.role !== "MELTS Officer";
+      list.append(memberRow(member, canRemove ? manageButton(room, member, "remove") : null));
+    });
+    if (room && data.canManage && room.removed && room.removed.length) {
+      list.append(make("li", "chat-section-title chat-removed-title", `Removed — ${room.removed.length}`));
+      room.removed.map((id) => people.get(id)).filter(Boolean).forEach((member) => {
+        const row = memberRow(member, manageButton(room, member, "add"));
+        row.classList.add("is-removed");
+        list.append(row);
+      });
+    }
+  }
+
+  $("chat-members-toggle").addEventListener("click", () => {
+    const open = app.classList.toggle("show-members");
+    $("chat-members-toggle").setAttribute("aria-expanded", String(open));
+  });
 
   const endpoint = () => (current.type === "room" ? `/chat/room/${encodeURIComponent(current.id)}/messages` : `/chat/${current.id}/messages`);
 

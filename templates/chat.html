@@ -27,6 +27,7 @@
         <h1 id="chat-title">MELTS Team</h1>
         <p id="chat-topic"></p>
       </div>
+      <button class="chat-members-toggle" type="button" id="chat-members-toggle" aria-expanded="false" aria-controls="chat-members-panel" title="Show members">&#128101;</button>
     </header>
     <div class="chat-feed" id="chat-feed" aria-live="polite" tabindex="0"></div>
     <form class="chat-composer" id="chat-form">
@@ -37,7 +38,7 @@
     <p class="chat-error" id="chat-error" role="alert" hidden></p>
   </section>
 
-  <aside class="chat-members" aria-label="People in this conversation">
+  <aside class="chat-members" id="chat-members-panel" aria-label="People in this conversation">
     <h2 id="chat-members-title">Members</h2>
     <ul class="chat-member-list" id="chat-members"></ul>
   </aside>

@@ -10,7 +10,7 @@
         <span class="profile-photo-initials" id="profile-photo-initials"{% if user.profile_image_url %} hidden{% endif %}>{{ (user.first_name[:1] ~ user.last_name[:1])|upper }}</span>
         <span class="profile-photo-overlay">&#128247;<br>Change photo</span>
       </label>
-      <input class="visually-hidden-input" id="profile_image" name="profile_image" type="file" accept="image/jpeg,image/png,image/gif,image/webp"{% if needs_photo and not user.profile_image_url %} required{% endif %}>
+      <input class="visually-hidden-input" id="profile_image" name="profile_image" type="file" accept="image/*,.heic,.heif"{% if needs_photo and not user.profile_image_url %} required{% endif %}>
       <div class="profile-identity">
         <h1 id="profile-name-preview">{{ user.first_name }} {{ user.last_name }}</h1>
         <span class="profile-role">{{ role_title(user) }}</span>
@@ -51,10 +51,17 @@
     input.addEventListener("change", () => {
       const file = input.files && input.files[0];
       if (!file) return;
+      picker.classList.remove("is-empty");
+      img.onerror = () => {
+        // Some formats (like iPhone HEIC) can't be previewed; the site converts them when you save.
+        img.hidden = true;
+        initials.hidden = false;
+        initials.textContent = "\u2713";
+        initials.title = "Photo chosen: " + file.name;
+      };
       img.src = URL.createObjectURL(file);
       img.hidden = false;
       initials.hidden = true;
-      picker.classList.remove("is-empty");
     });
     const name = document.getElementById("profile-name-preview");
     const first = document.getElementById("first_name");

@@ -5,6 +5,7 @@ import secrets
 import smtplib
 import urllib.request
 from email.message import EmailMessage
+from io import BytesIO
 from uuid import uuid4
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -15,6 +16,15 @@ from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import and_, inspect, or_, text
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
+from PIL import Image, ImageOps, UnidentifiedImageError
+
+try:  # iPhone photos (HEIC/HEIF)
+    from pillow_heif import register_heif_opener
+    register_heif_opener()
+except ImportError:
+    pass
+
+Image.MAX_IMAGE_PIXELS = 60_000_000  # refuse absurdly large images
 
 APP_ROOT = Path(__file__).resolve().parent
 UPLOAD_FOLDER = APP_ROOT / "uploads"
@@ -241,6 +251,16 @@ class ChatMessage(db.Model):
     sender = db.relationship("User", foreign_keys=[sender_id])
 
 
+class ChatRoomRemoval(db.Model):
+    """Someone the officer took out of a group chat."""
+    __tablename__ = "chat_room_removals"
+    __table_args__ = (db.UniqueConstraint("room", "user_id", name="uq_room_removal"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    room = db.Column(db.String(40), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+
+
 class ContactMessage(db.Model):
     """A message sent from the website's contact form."""
     __tablename__ = "contact_messages"
@@ -340,6 +360,32 @@ def video_embed_url(value):
         if match:
             return template.format(match.group(1))
     return ""
+
+
+def store_profile_photo(upload):
+    """Save any picture format (JPG, PNG, HEIC, WebP, AVIF, BMP, TIFF...) as a square-ish
+    512px JPEG. Returns its URL, "" when no file was chosen, or None when it isn't a picture."""
+    if not upload or not upload.filename:
+        return ""
+    try:
+        with Image.open(upload.stream) as picture:
+            picture = ImageOps.exif_transpose(picture)
+            if picture.mode in ("RGBA", "LA", "P"):
+                picture = picture.convert("RGBA")
+                background = Image.new("RGB", picture.size, (255, 255, 255))
+                background.paste(picture, mask=picture.getchannel("A"))
+                picture = background
+            else:
+                picture = picture.convert("RGB")
+            picture.thumbnail((512, 512))
+            output = BytesIO()
+            picture.save(output, "JPEG", quality=85, optimize=True)
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+        return None
+    stored = StoredFile(filename="profile.jpg", content_type="image/jpeg", data=output.getvalue())
+    db.session.add(stored)
+    db.session.flush()
+    return f"/files/{stored.id}/profile.jpg"
 
 
 def store_upload(upload, allowed_extensions):
@@ -1592,10 +1638,10 @@ def profile():
         if not first_name or not last_name:
             flash("Please fill in your first and last name.", "error")
             return redirect(url_for("profile"))
-        image_url = store_upload(request.files.get("profile_image"), IMAGE_EXTENSIONS)
+        image_url = store_profile_photo(request.files.get("profile_image"))
         if image_url is None:
             db.session.rollback()
-            flash("Choose a JPG, PNG, GIF or WebP photo.", "error")
+            flash("That file isn't a picture we can open. Try a photo from your phone or computer.", "error")
             return redirect(url_for("profile"))
         remove = request.form.get("remove_photo") == "1" and not needs_photo
         if needs_photo and not image_url and not current_user.profile_image_url:
@@ -1644,15 +1690,29 @@ def can_chat_target(user):
     return user.role in CHAT_ROLES and (user.role == "officer" or user.approved)
 
 
+def removed_rooms(user_id):
+    return {row.room for row in ChatRoomRemoval.query.filter_by(user_id=user_id).all()}
+
+
 def chat_rooms_for(user):
     """The group rooms this person can open, in sidebar order."""
+    rooms = default_rooms_for(user)
+    if user.role == "officer":
+        return rooms
+    removed = removed_rooms(user.id)
+    return [room for room in rooms if room["id"] not in removed]
+
+
+def default_rooms_for(user):
+    """Rooms someone gets from their account type, before any removals."""
+    # Only the officer sees every group; everyone else sees the groups they belong to.
     rooms = [{"id": "everyone", "name": "MELTS Team", "topic": "Everyone on the MELTS team"}]
-    leader = user.role in EDITOR_ROLES
-    if leader:
+    officer = user.role == "officer"
+    if officer or user.role == "executive_member":
         rooms.append({"id": "leadership", "name": "MELTS Leadership", "topic": "The officer and executives"})
-    if leader or user.role == "outreach_member":
+    if officer or user.role == "outreach_member":
         rooms.append({"id": "outreach", "name": "Outreach", "topic": "The outreach team"})
-    slugs = DIVISION_SLUGS if leader else [slug for slug in [department_slug(user)] if slug]
+    slugs = DIVISION_SLUGS if officer else [slug for slug in [department_slug(user)] if slug and user.role == "department_member"]
     for slug in slugs:
         name = DIVISION_NAMES[DIVISION_SLUGS.index(slug)]
         rooms.append({"id": slug, "name": name, "topic": f"The {name} department", "department": slug})
@@ -1660,13 +1720,23 @@ def chat_rooms_for(user):
 
 
 def room_members(room_id, members):
+    removed = {row.user_id for row in ChatRoomRemoval.query.filter_by(room=room_id).all()}
+    return [m for m in default_room_members(room_id, members) if m.id not in removed or m.role == "officer"]
+
+
+def removed_room_members(room_id, members):
+    removed = {row.user_id for row in ChatRoomRemoval.query.filter_by(room=room_id).all()}
+    return [m for m in default_room_members(room_id, members) if m.id in removed and m.role != "officer"]
+
+
+def default_room_members(room_id, members):
     if room_id == "everyone":
         return members
     if room_id == "leadership":
         return [m for m in members if m.role in EDITOR_ROLES]
     if room_id == "outreach":
-        return [m for m in members if m.role in EDITOR_ROLES or m.role == "outreach_member"]
-    return [m for m in members if m.role in EDITOR_ROLES or (m.role == "department_member" and department_slug(m) == room_id)]
+        return [m for m in members if m.role in {"officer", "outreach_member"}]
+    return [m for m in members if m.role == "officer" or (m.role == "department_member" and department_slug(m) == room_id)]
 
 
 def get_chat_room(room_id):
@@ -1697,6 +1767,8 @@ def member_chat():
     rooms = chat_rooms_for(current_user)
     for room in rooms:
         room["members"] = [member.id for member in room_members(room["id"], members)]
+        if current_user.role == "officer":
+            room["removed"] = [member.id for member in removed_room_members(room["id"], members)]
     people = [chat_person(member) for member in members]
     selected_member_id = request.args.get("member", type=int)
     if selected_member_id:
@@ -1705,6 +1777,7 @@ def member_chat():
         "chat.html",
         chat_data={
             "me": current_user.id,
+            "canManage": current_user.role == "officer",
             "rooms": rooms,
             "people": people,
             "start": {"dm": selected_member_id} if selected_member_id else {"room": request.args.get("room", "everyone")},
@@ -1743,6 +1816,29 @@ def toggle_member_follow(member_id):
         flash(f"You are now following {member.first_name}.", "success")
     db.session.commit()
     return redirect(request.referrer or url_for("member_profile", member_id=member.id))
+
+
+@app.route("/chat/room/<room_id>/members/<int:member_id>", methods=["POST"])
+@login_required
+@role_required("officer")
+def change_room_member(room_id, member_id):
+    """The officer removes someone from a group chat, or adds them back."""
+    if not request.is_json:
+        return {"error": "Send JSON."}, 400
+    get_chat_room(room_id)
+    member = db.session.get(User, member_id)
+    if not member or member.role == "officer" or room_id not in {r["id"] for r in default_rooms_for(member)}:
+        abort(404)
+    action = (request.get_json(silent=True) or {}).get("action")
+    existing = ChatRoomRemoval.query.filter_by(room=room_id, user_id=member.id).first()
+    if action == "remove" and not existing:
+        db.session.add(ChatRoomRemoval(room=room_id, user_id=member.id))
+    elif action == "add" and existing:
+        db.session.delete(existing)
+    elif action not in {"remove", "add"}:
+        return {"error": "Unknown action."}, 400
+    db.session.commit()
+    return {"ok": True, "removed": action == "remove"}
 
 
 @app.route("/chat/<int:member_id>")

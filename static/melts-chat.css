@@ -16,7 +16,7 @@
   --chat-ink: var(--w-cream, #f1e9ff);
   --chat-soft: var(--w-soft, #cfc3e6);
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr) 240px;
+  grid-template-columns: 280px minmax(0, 1fr) 280px;
   height: calc(100vh - 190px);
   min-height: 520px;
   max-width: 1400px;
@@ -238,3 +238,47 @@
   min-height: 0;
 }
 .chat-app .chat-composer:focus-within { border-color: var(--w-accent, #c4b0ff); }
+
+/* Officer: remove people from a group chat, or add them back. */
+.chat-app { position: relative; }
+.chat-member .chat-item-copy { flex: 1; }
+.chat-manage {
+  flex: none;
+  padding: .3rem .6rem;
+  border-radius: 8px;
+  border: 1px solid var(--chat-line);
+  background: transparent;
+  color: var(--chat-soft);
+  font: 700 .75rem/1 Nunito, system-ui, sans-serif;
+  cursor: pointer;
+  opacity: 0;
+}
+.chat-member:hover .chat-manage, .chat-manage:focus-visible, .chat-manage-add { opacity: 1; }
+.chat-manage-remove:hover { background: rgba(229, 72, 122, .25); color: #fff; border-color: #e5487a; }
+.chat-manage-add:hover { background: var(--chat-active); color: var(--chat-ink); }
+.chat-manage:focus-visible { outline: 2px solid var(--w-accent, #c4b0ff); outline-offset: 2px; }
+.chat-member.is-removed .chat-avatar, .chat-member.is-removed .chat-item-copy { opacity: .55; }
+.chat-removed-title { list-style: none; margin-top: 1.1rem; }
+.chat-members-toggle {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: var(--chat-soft);
+  font-size: 1.2rem;
+  cursor: pointer;
+  padding: .3rem .5rem;
+  border-radius: 8px;
+}
+.chat-members-toggle:hover, .chat-app.show-members .chat-members-toggle { background: var(--chat-hover); color: var(--chat-ink); }
+@media (hover: none) { .chat-manage { opacity: 1; } }
+@media (min-width: 1101px) { .chat-members-toggle { display: none; } }
+@media (max-width: 1100px) {
+  .chat-app.show-members .chat-members {
+    display: block;
+    position: absolute;
+    top: 57px; right: 0; bottom: 0;
+    width: min(280px, 85%);
+    z-index: 5;
+    box-shadow: -12px 0 30px rgba(0, 0, 0, .4);
+  }
+}

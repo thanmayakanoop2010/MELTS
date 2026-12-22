@@ -48,6 +48,17 @@ def people(client):
         db.session.commit()
 
 
+def heic_photo():
+    """A real iPhone-style HEIC picture."""
+    from PIL import Image
+    import pillow_heif
+    pillow_heif.register_heif_opener()
+    out = BytesIO()
+    Image.new('RGB', (1200, 900), (200, 120, 90)).save(out, 'HEIF')
+    out.seek(0)
+    return out
+
+
 def log_in(client, people, key):
     client.get('/logout')
     client.post('/login', data={'email': people[key][1], 'password': 'StrongPass1!'})
@@ -80,8 +91,10 @@ def test_rooms_follow_roles(client, people):
     assert any(m['message'] == 'Hello team!' for m in messages)
     assert client.post('/chat/room/leadership/messages', json={'message': 'Leaders only'}).status_code == 201
     page = client.get('/chat').data
-    for room in [b'"leadership"', b'"outreach"', b'"medicine"', b'"law"', b'"science"']:
-        assert room in page
+    assert b'"leadership"' in page
+    for room in [b'"outreach"', b'"medicine"', b'"law"', b'"science"']:
+        assert room not in page  # executives only see the groups they're in
+    assert client.get('/chat/room/medicine/messages').status_code == 404
 
     log_in(client, people, 'officer')
     page = client.get('/chat').data
@@ -100,7 +113,7 @@ def test_chat_needs_a_face_photo(client, people):
         assert db.session.get(User, people['outreach'][0]).first_name == 'Outreach'  # not saved without a photo
     response = client.post('/profile', data={
         'first_name': 'Out', 'last_name': 'Reach', 'then': 'chat',
-        'profile_image': (BytesIO(b'\x89PNG\r\n\x1a\nface'), 'me.png'),
+        'profile_image': (heic_photo(), 'IMG_0001.HEIC'),
     }, content_type='multipart/form-data')
     assert response.headers['Location'].endswith('/chat')
     assert client.get('/chat').status_code == 200
@@ -262,3 +275,47 @@ def test_impact_cards_count_workshops_automatically(client, people):
     with app.app_context():
         db.session.delete(db.session.get(Workshop, workshop_id))
         db.session.commit()
+
+
+def test_profile_photo_accepts_any_picture_but_not_other_files(client, people):
+    from PIL import Image
+    log_in(client, people, 'student')
+    for name, fmt in [('pic.bmp', 'BMP'), ('pic.tiff', 'TIFF'), ('pic.webp', 'WEBP'), ('pic.png', 'PNG')]:
+        data = BytesIO()
+        Image.new('RGBA' if fmt == 'PNG' else 'RGB', (900, 600), (30, 90, 200)).save(data, fmt)
+        data.seek(0)
+        client.post('/profile', data={'first_name': 'Student', 'last_name': 'Test', 'profile_image': (data, name)},
+                    content_type='multipart/form-data')
+        with app.app_context():
+            url = db.session.get(User, people['student'][0]).profile_image_url
+            stored = db.session.get(StoredFile, int(url.split('/')[2]))
+            assert stored.content_type == 'image/jpeg'
+            assert max(Image.open(BytesIO(stored.data)).size) == 512
+    client.post('/profile', data={'first_name': 'Student', 'last_name': 'Test',
+                                  'profile_image': (BytesIO(b'%PDF-1.4 not a picture'), 'homework.pdf')},
+                content_type='multipart/form-data')
+    with app.app_context():
+        user = db.session.get(User, people['student'][0])
+        assert user.profile_image_url == url  # unchanged
+        db.session.delete(db.session.get(StoredFile, int(url.split('/')[2])))
+        user.profile_image_url = ''
+        db.session.commit()
+
+
+def test_officer_removes_and_adds_back_group_members(client, people):
+    member_id = people['member'][0]
+    log_in(client, people, 'exec')
+    assert client.post(f'/chat/room/medicine/members/{member_id}', json={'action': 'remove'}).status_code == 403
+    log_in(client, people, 'officer')
+    assert client.post(f'/chat/room/medicine/members/{member_id}', json={'action': 'remove'}).get_json()['removed'] is True
+    # Can't remove someone from a group they were never in.
+    assert client.post(f'/chat/room/law/members/{member_id}', json={'action': 'remove'}).status_code == 404
+    log_in(client, people, 'member')
+    assert b'"medicine"' not in client.get('/chat').data
+    assert client.get('/chat/room/medicine/messages').status_code == 404
+    assert client.get(f'/chat/{people["law"][0]}/messages').status_code == 200  # private messages still work
+    log_in(client, people, 'officer')
+    assert b'"removed": [' in client.get('/chat').data or b'"removed":[' in client.get('/chat').data
+    client.post(f'/chat/room/medicine/members/{member_id}', json={'action': 'add'})
+    log_in(client, people, 'member')
+    assert client.get('/chat/room/medicine/messages').status_code == 200
