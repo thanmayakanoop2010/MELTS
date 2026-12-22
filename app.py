@@ -21,8 +21,11 @@ app = Flask(__name__)
 # which is safe but logs everyone out whenever the app restarts.
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 database_url = os.environ.get("DATABASE_URL", "sqlite:///melts.db")
-if database_url.startswith("postgres://"):
-    database_url = "postgresql://" + database_url[len("postgres://"):]
+# Render gives postgres:// or postgresql:// addresses; use the psycopg (version 3) driver.
+for prefix in ("postgres://", "postgresql://"):
+    if database_url.startswith(prefix):
+        database_url = "postgresql+psycopg://" + database_url[len(prefix):]
+        break
 app.config["SQLALCHEMY_DATABASE_URI"] = database_url
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 app.config["UPLOAD_FOLDER"] = str(UPLOAD_FOLDER)
