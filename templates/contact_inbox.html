@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}MELTS | Messages{% endblock %}
+{% block content %}
+<section class="dashboard-shell">
+  <div class="page-header">
+    <div><p class="eyebrow">Officer portal</p><h1>&#9993; Contact messages</h1></div>
+    <div class="header-actions"><a class="button button-secondary" href="{{ url_for('admin_dashboard') }}">Back to dashboard</a></div>
+  </div>
+  {% if not email_ready %}
+    <p class="flash flash-warning">Messages are saved here. To also get them in the MELTS Gmail, add a RESEND_API_KEY in Render (see the README).</p>
+  {% endif %}
+  <section class="panel-card">
+    {% for message in messages %}
+      <article class="manage-row contact-inbox-row">
+        <p>
+          <strong>{{ message.name }}</strong> &middot; <a href="mailto:{{ message.email }}">{{ message.email }}</a><br>
+          <small>{{ message.created_at.strftime('%b %d, %Y %I:%M %p') }} UTC &middot; {{ 'Emailed to MELTS' if message.emailed else 'Saved here only' }}</small>
+        </p>
+        <form method="post" action="{{ url_for('delete_contact_message', message_id=message.id) }}" onsubmit="return confirm('Delete this message?');">
+          <button class="button button-secondary" type="submit">Delete</button>
+        </form>
+        <blockquote class="contact-inbox-text">{{ message.message }}</blockquote>
+      </article>
+    {% else %}
+      <p>No messages yet.</p>
+    {% endfor %}
+  </section>
+</section>
+{% endblock %}

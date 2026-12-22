@@ -423,9 +423,9 @@
     } catch (error) { /* ignore */ }
     account.showLoginPrompt({
       icon: "\u{1F4BE}",
-      title: "Want to save your results?",
-      text: "Log in or sign up to keep your quiz results and career matches in your MELTS account.",
-      skip: "Keep going without saving"
+      title: "Log in to save your results?",
+      text: "Log in or sign up to keep your quiz results and career matches in your MELTS account. Or just take the quiz without saving.",
+      skip: "Continue without saving"
     });
   }
 
@@ -472,7 +472,6 @@
       answers = new Array(LEVELS[level].questions.length).fill(null);
       index = 0;
       showQuestion();
-      askToLogIn();
     }));
   }
 
@@ -712,4 +711,5 @@
   }
 
   showStart();
+  askToLogIn(); // ask right when the quiz opens (once per visit)
 })();

@@ -1,0 +1,23 @@
+{# One team member. Set `size` to 'lead' for the big president card. #}
+<article class="team-member team-member-{{ size or 'standard' }}">
+  <div class="team-photo">
+    {% if member.image_url %}
+      <img src="{{ member.image_url }}" alt="Photo of {{ member.name }}" loading="lazy">
+    {% else %}
+      <span aria-hidden="true">{{ member.name[:1] }}</span>
+    {% endif %}
+  </div>
+  <div class="team-text">
+    <h3>{{ member.name }}</h3>
+    <p class="team-role">{{ member.position }}{% if member.department and member.team_group != 'member' %} &middot; {{ member.department }}{% endif %}</p>
+    {% if member.bio %}<blockquote class="team-statement">{{ member.bio }}</blockquote>{% endif %}
+    {% if is_officer %}
+      <div class="team-admin">
+        <a class="button button-secondary" href="{{ url_for('edit_team_member', member_id=member.id) }}">Edit / add photo</a>
+        <form method="post" action="{{ url_for('delete_team_member', member_id=member.id) }}" onsubmit="return confirm('Remove {{ member.name }} from the team page?');">
+          <button type="submit" class="button button-secondary danger-button">Remove</button>
+        </form>
+      </div>
+    {% endif %}
+  </div>
+</article>

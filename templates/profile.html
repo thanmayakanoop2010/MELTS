@@ -1,177 +1,67 @@
 {% extends 'base.html' %}
 {% block title %}MELTS | My Profile{% endblock %}
 {% block content %}
-<section class="page-shell narrow-page">
-  <div class="section-header">
-    <p class="eyebrow">profile</p>
-    <h1>Update your MELTS profile</h1>
-  </div>
-
-  <form method="post" enctype="multipart/form-data" class="auth-card">
-    <div class="profile-editor-avatar">
-      <div class="avatar-preview-frame">
-        <div id="characterPreview" class="bubble-avatar avatar-builder skin-{{ user.avatar_skin or 'peach' }} hair-style-{{ user.avatar_hair_style or 'curls' }} hair-color-{{ user.avatar_hair_color or 'chestnut' }} eyes-{{ user.avatar_eye_color or 'brown' }} nose-{{ user.avatar_nose or 'soft' }} accessory-{{ user.avatar_accessory or 'none' }}">
-          <span class="bubble-avatar-shine"></span>
-          <span class="bubble-hair"><span class="bubble-hairline"></span></span>
-          <span class="bubble-face">
-            <span class="bubble-eye bubble-eye-left"></span>
-            <span class="bubble-eye bubble-eye-right"></span>
-            <span class="bubble-nose"></span>
-            <span class="bubble-mouth"></span>
-          </span>
-          <span class="bubble-accessory">{% if user.avatar_accessory == 'glasses' %}⌑{% elif user.avatar_accessory == 'bow' %}🎀{% elif user.avatar_accessory == 'crown' %}♕{% elif user.avatar_accessory == 'flower' %}✿{% elif user.avatar_accessory == 'star' %}✦{% endif %}</span>
-        </div>
-        <img class="profile-picture{% if user.avatar_mode != 'photo' or not user.profile_image_url %} is-hidden{% endif %}" id="profilePhoto" src="{{ user.profile_image_url or '' }}" alt="Uploaded profile picture preview">
-      </div>
-      <div class="profile-photo-fields">
-        <label for="avatar_mode">Avatar type</label>
-        <select id="avatar_mode" name="avatar_mode">
-          <option value="character" {% if user.avatar_mode != 'photo' %}selected{% endif %}>Custom bubble character</option>
-          <option value="photo" {% if user.avatar_mode == 'photo' %}selected{% endif %}>Uploaded picture</option>
-        </select>
-        <label for="profile_image">Upload a picture</label>
-        <input id="profile_image" name="profile_image" type="file" accept=".jpg,.jpeg,.png,.gif,.webp,image/jpeg,image/png,image/gif,image/webp">
-        <small>Your selected avatar appears beside your name in Members and chat.</small>
+<section class="page-shell profile-page">
+  <form method="post" enctype="multipart/form-data" class="profile-card" id="profile-form">
+    <div class="profile-banner" aria-hidden="true"></div>
+    <div class="profile-top">
+      <label class="profile-photo-picker{% if not user.profile_image_url %} is-empty{% endif %}" for="profile_image" title="Change your photo">
+        <img id="profile-photo-preview" src="{{ user.profile_image_url or '' }}" alt="Your profile photo"{% if not user.profile_image_url %} hidden{% endif %}>
+        <span class="profile-photo-initials" id="profile-photo-initials"{% if user.profile_image_url %} hidden{% endif %}>{{ (user.first_name[:1] ~ user.last_name[:1])|upper }}</span>
+        <span class="profile-photo-overlay">&#128247;<br>Change photo</span>
+      </label>
+      <input class="visually-hidden-input" id="profile_image" name="profile_image" type="file" accept="image/jpeg,image/png,image/gif,image/webp"{% if needs_photo and not user.profile_image_url %} required{% endif %}>
+      <div class="profile-identity">
+        <h1 id="profile-name-preview">{{ user.first_name }} {{ user.last_name }}</h1>
+        <span class="profile-role">{{ role_title(user) }}</span>
       </div>
     </div>
 
-    <div class="form-grid two-col">
-      <div>
-        <label for="first_name">First name</label>
-        <input id="first_name" name="first_name" value="{{ user.first_name }}">
+    <div class="profile-body">
+      {% if needs_photo and not user.profile_image_url %}
+        <p class="profile-required" role="alert">&#128248; Add a photo of your face to use the team chat. Click the circle above to choose one.</p>
+      {% elif needs_photo %}
+        <p class="form-help">Your photo, name and role show beside your messages in the team chat.</p>
+      {% else %}
+        <p class="form-help">Adding a photo is optional for student accounts.</p>
+      {% endif %}
+
+      <div class="profile-fields">
+        <label>First name <input id="first_name" name="first_name" value="{{ user.first_name }}" maxlength="80" required></label>
+        <label>Last name <input id="last_name" name="last_name" value="{{ user.last_name }}" maxlength="80" required></label>
       </div>
-      <div>
-        <label for="last_name">Last name</label>
-        <input id="last_name" name="last_name" value="{{ user.last_name }}">
-      </div>
-    </div>
-    <div>
-      <label for="department">Department</label>
-      <input id="department" name="department" value="{{ user.department }}">
-    </div>
-    <h2 class="avatar-builder-heading">Build your bubble character</h2>
-    <div class="form-grid two-col avatar-builder-fields">
-      <div>
-        <label for="avatar_skin">Skin tone</label>
-        <select id="avatar_skin" name="avatar_skin">
-          <option value="porcelain" {% if user.avatar_skin == 'porcelain' %}selected{% endif %}>Porcelain</option>
-          <option value="peach" {% if user.avatar_skin == 'peach' or not user.avatar_skin %}selected{% endif %}>Peach</option>
-          <option value="tan" {% if user.avatar_skin == 'tan' %}selected{% endif %}>Tan</option>
-          <option value="brown" {% if user.avatar_skin == 'brown' %}selected{% endif %}>Brown</option>
-          <option value="deep" {% if user.avatar_skin == 'deep' %}selected{% endif %}>Deep</option>
-        </select>
-      </div>
-      <div>
-        <label for="avatar_hair_style">Hair style</label>
-        <select id="avatar_hair_style" name="avatar_hair_style">
-          <option value="curls" {% if user.avatar_hair_style == 'curls' or not user.avatar_hair_style %}selected{% endif %}>Curls</option>
-          <option value="waves" {% if user.avatar_hair_style == 'waves' %}selected{% endif %}>Waves</option>
-          <option value="long" {% if user.avatar_hair_style == 'long' %}selected{% endif %}>Long</option>
-          <option value="straight" {% if user.avatar_hair_style == 'straight' %}selected{% endif %}>Straight</option>
-          <option value="braids" {% if user.avatar_hair_style == 'braids' %}selected{% endif %}>Braids</option>
-          <option value="locs" {% if user.avatar_hair_style == 'locs' %}selected{% endif %}>Locs</option>
-          <option value="ponytail" {% if user.avatar_hair_style == 'ponytail' %}selected{% endif %}>Ponytail</option>
-          <option value="bun" {% if user.avatar_hair_style == 'bun' %}selected{% endif %}>Bun</option>
-          <option value="pixie" {% if user.avatar_hair_style == 'pixie' %}selected{% endif %}>Pixie</option>
-          <option value="half-up" {% if user.avatar_hair_style == 'half-up' %}selected{% endif %}>Half-up</option>
-          <option value="bob" {% if user.avatar_hair_style == 'bob' %}selected{% endif %}>Bob</option>
-          <option value="afro" {% if user.avatar_hair_style == 'afro' %}selected{% endif %}>Afro</option>
-          <option value="swoop" {% if user.avatar_hair_style == 'swoop' %}selected{% endif %}>Side swoop</option>
-          <option value="none" {% if user.avatar_hair_style == 'none' %}selected{% endif %}>No hair</option>
-        </select>
-      </div>
-      <div>
-        <label for="avatar_hair_color">Hair color</label>
-        <select id="avatar_hair_color" name="avatar_hair_color">
-          <option value="black" {% if user.avatar_hair_color == 'black' %}selected{% endif %}>Black</option>
-          <option value="chestnut" {% if user.avatar_hair_color == 'chestnut' or not user.avatar_hair_color %}selected{% endif %}>Chestnut</option>
-          <option value="honey" {% if user.avatar_hair_color == 'honey' %}selected{% endif %}>Honey</option>
-          <option value="auburn" {% if user.avatar_hair_color == 'auburn' %}selected{% endif %}>Auburn</option>
-          <option value="pink" {% if user.avatar_hair_color == 'pink' %}selected{% endif %}>Pink</option>
-        </select>
-      </div>
-      <div>
-        <label for="avatar_eye_color">Eye color</label>
-        <select id="avatar_eye_color" name="avatar_eye_color">
-          <option value="brown" {% if user.avatar_eye_color == 'brown' or not user.avatar_eye_color %}selected{% endif %}>Brown</option>
-          <option value="blue" {% if user.avatar_eye_color == 'blue' %}selected{% endif %}>Blue</option>
-          <option value="green" {% if user.avatar_eye_color == 'green' %}selected{% endif %}>Green</option>
-          <option value="hazel" {% if user.avatar_eye_color == 'hazel' %}selected{% endif %}>Hazel</option>
-          <option value="gray" {% if user.avatar_eye_color == 'gray' %}selected{% endif %}>Gray</option>
-        </select>
-      </div>
-      <div>
-        <label for="avatar_nose">Nose</label>
-        <select id="avatar_nose" name="avatar_nose">
-          <option value="soft" {% if user.avatar_nose == 'soft' or not user.avatar_nose %}selected{% endif %}>Soft</option>
-          <option value="button" {% if user.avatar_nose == 'button' %}selected{% endif %}>Button</option>
-          <option value="round" {% if user.avatar_nose == 'round' %}selected{% endif %}>Round</option>
-        </select>
-      </div>
-      <div>
-        <label for="avatar_accessory">Accessory</label>
-        <select id="avatar_accessory" name="avatar_accessory">
-          <option value="none" {% if user.avatar_accessory == 'none' or not user.avatar_accessory %}selected{% endif %}>None</option>
-          <option value="glasses" {% if user.avatar_accessory == 'glasses' %}selected{% endif %}>Glasses</option>
-          <option value="bow" {% if user.avatar_accessory == 'bow' %}selected{% endif %}>Bow</option>
-          <option value="crown" {% if user.avatar_accessory == 'crown' %}selected{% endif %}>Crown</option>
-          <option value="flower" {% if user.avatar_accessory == 'flower' %}selected{% endif %}>Flower</option>
-          <option value="star" {% if user.avatar_accessory == 'star' %}selected{% endif %}>Star</option>
-        </select>
+      <p class="profile-role-note">Role: <strong>{{ role_title(user) }}</strong>. Only the MELTS officer can change roles.</p>
+
+      <div class="profile-actions">
+        {% if needs_photo %}<input type="hidden" name="then" value="{{ 'chat' if not user.profile_image_url else '' }}">{% endif %}
+        <button class="button button-primary" type="submit">Save profile</button>
+        {% if not needs_photo and user.profile_image_url %}
+          <button class="button button-secondary" type="submit" name="remove_photo" value="1" formnovalidate>Remove photo</button>
+        {% endif %}
       </div>
     </div>
-    <div>
-      <label for="bio">Bio</label>
-      <textarea id="bio" name="bio" rows="4" maxlength="500" placeholder="Tell other MELTS members a little about yourself">{{ user.bio or '' }}</textarea>
-      <small>Up to 500 characters.</small>
-    </div>
-    <div>
-      <label>Email</label>
-      <input value="{{ user.email }}" readonly>
-    </div>
-    <div>
-      <label>Role</label>
-      <input value="{{ user.role|title }}" readonly>
-    </div>
-    <button type="submit" class="button button-primary">Save profile</button>
   </form>
 </section>
 <script>
   (() => {
-    const photoInput = document.getElementById('profile_image');
-    const photo = document.getElementById('profilePhoto');
-    const character = document.getElementById('characterPreview');
-    const mode = document.getElementById('avatar_mode');
-    const accessory = document.querySelector('.bubble-accessory');
-    const accessorySymbols = {none: '', glasses: '⌑', bow: '🎀', crown: '♕', flower: '✿', star: '✦'};
-    const partFields = ['avatar_skin', 'avatar_hair_style', 'avatar_hair_color', 'avatar_eye_color', 'avatar_nose', 'avatar_accessory'];
-
-    function updatePreview() {
-      const classes = ['bubble-avatar', 'avatar-builder'];
-      for (const field of partFields) {
-        const select = document.getElementById(field);
-        const prefix = field.replace('avatar_', '').replace('_', '-');
-        const classPrefix = field === 'avatar_skin' ? 'skin' : field === 'avatar_hair_style' ? 'hair-style' : field === 'avatar_hair_color' ? 'hair-color' : field === 'avatar_eye_color' ? 'eyes' : field === 'avatar_nose' ? 'nose' : 'accessory';
-        classes.push(classPrefix + '-' + select.value);
-      }
-      character.className = classes.join(' ');
-      accessory.textContent = accessorySymbols[document.getElementById('avatar_accessory').value] || '';
-      const hasPhoto = Boolean(photoInput.files[0] || photo.getAttribute('src'));
-      const showPhoto = mode.value === 'photo' && hasPhoto;
-      photo.classList.toggle('is-hidden', !showPhoto);
-      character.classList.toggle('is-hidden', showPhoto);
-    }
-
-    for (const field of partFields) {
-      document.getElementById(field).addEventListener('change', updatePreview);
-    }
-    mode.addEventListener('change', updatePreview);
-    photoInput.addEventListener('change', () => {
-      const file = photoInput.files[0];
-      if (file) photo.src = URL.createObjectURL(file);
-      updatePreview();
+    const input = document.getElementById("profile_image");
+    const img = document.getElementById("profile-photo-preview");
+    const initials = document.getElementById("profile-photo-initials");
+    const picker = document.querySelector(".profile-photo-picker");
+    input.addEventListener("change", () => {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      img.src = URL.createObjectURL(file);
+      img.hidden = false;
+      initials.hidden = true;
+      picker.classList.remove("is-empty");
     });
-    updatePreview();
+    const name = document.getElementById("profile-name-preview");
+    const first = document.getElementById("first_name");
+    const last = document.getElementById("last_name");
+    const sync = () => { name.textContent = `${first.value} ${last.value}`.trim() || "Your name"; };
+    first.addEventListener("input", sync);
+    last.addEventListener("input", sync);
   })();
 </script>
 {% endblock %}

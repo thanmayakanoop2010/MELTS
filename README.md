@@ -78,3 +78,24 @@ The Ask MELTS chatbot should eventually call a server endpoint rather than embed
 - Preserve a clear distinction between educational guidance and professional medical, legal, or mental-health advice
 
 MELTS is an emerging initiative. The site does not claim launched workshops, confirmed partnerships, secured funding, completed participation, or approved chapters.
+
+## Accounts and what each one can do
+
+| Account | Access |
+| --- | --- |
+| Student | My List (saved careers and quiz results). No approval needed. |
+| Executive | My List, team chat, and adding photos, videos, slideshows and activities to every department. |
+| Outreach | My List and team chat. |
+| Department | My List and team chat (plus their department's chat room). |
+| Officer (only the account from `MELTS_OFFICER_EMAIL`) | Everything: approvals, monthly theme, workshop and students-impacted numbers, impact numbers, all department content. |
+
+Executive, Outreach and Department sign-ups use a student account until the officer approves them on the **Approvals** tab. Team accounts must add a photo of their face on the Profile page before they can use the chat.
+
+## Contact form email
+
+Messages from the contact form are always saved in the officer's **Messages** inbox. To also have them emailed to `melts.program@gmail.com`:
+
+1. Make a free account at resend.com using the MELTS Gmail address, and create an API key.
+2. In Render, open the MELTS service, go to **Environment**, and add `RESEND_API_KEY` with that key.
+
+(Render's free plan blocks normal email (SMTP), which is why an email API is used. On a paid plan you can instead set `SMTP_HOST`, `SMTP_USER` and `SMTP_PASSWORD`, for example with a Gmail app password.)

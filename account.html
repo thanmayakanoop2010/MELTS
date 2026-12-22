@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="static/styles.css">
   <link rel="stylesheet" href="static/cosmic-theme.css">
   <link rel="stylesheet" href="static/world-3d.css">
+  <link rel="stylesheet" href="static/melts-account.css">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem("melts-theme")||"night"}catch(e){}</script>
 </head>
 <body>
@@ -34,24 +35,27 @@
       <span></span><span></span>
     </button>
     <div class="user-actions">
-      <a class="button button-secondary" href="#login">Login</a>
-      <a class="button button-primary" href="#register">Register</a>
+      <a class="button button-secondary" href="https://melts-cv7k.onrender.com/login">Login</a>
+      <a class="button button-primary" href="https://melts-cv7k.onrender.com/register">Register</a>
     </div>
   </header>
 
   <main>
     <section class="page-shell narrow-page">
       <p class="eyebrow">account access</p>
-      <h1>Accounts are not available on GitHub Pages</h1>
-      <p class="page-intro">This website is a static copy. It cannot verify accounts, save registrations, or connect to the MELTS database. Login and registration require the MELTS Flask app running on a Python host.</p>
+      <h1>Log in or join MELTS</h1>
+      <p class="page-intro">MELTS accounts live on our account site. Log in to heart careers, save your quiz results, and see them on your dashboard. Students can start right away.</p>
+      <p class="page-intro">Heads up: the account site can take up to a minute to wake up the first time you open it.</p>
       <div class="card-grid two-col">
         <article class="info-card" id="login">
-          <h2>Login</h2>
-          <p>Signing in is unavailable on this static website. Use a hosted version of the Flask app to access your MELTS account.</p>
+          <h2>Log in</h2>
+          <p>Already have an account? Pick up where you left off.</p>
+          <a class="button button-primary" href="https://melts-cv7k.onrender.com/login">Log in</a>
         </article>
         <article class="info-card" id="register">
-          <h2>Register</h2>
-          <p>Account registration is unavailable on this static website. A Flask host is required to create and store accounts.</p>
+          <h2>Sign up</h2>
+          <p>New to MELTS? Make a free account in a minute.</p>
+          <a class="button button-primary" href="https://melts-cv7k.onrender.com/register">Sign up</a>
         </article>
       </div>
       <a class="button button-secondary" href="explore.html">Back to Explore</a>
@@ -72,8 +76,11 @@
       <a href="impact.html">Impact</a>
       <a href="workshops.html">Workshops</a>
       <a href="quiz.html">Career Quiz</a>
+      <a href="contact.html">Contact</a>
     </div>
   </footer>
+  <script src="static/melts-config.js"></script>
+  <script src="static/melts-account.js"></script>
   <script src="static/app.js"></script>
   <script type="module" src="static/world-3d.js"></script>
 </body>

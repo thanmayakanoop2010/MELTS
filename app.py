@@ -1,11 +1,15 @@
 import json
 import os
+import re
 import secrets
+import smtplib
+import urllib.request
+from email.message import EmailMessage
 from uuid import uuid4
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from flask import Flask, abort, flash, jsonify, redirect, render_template, request, send_from_directory, session, url_for
+from flask import Flask, Response, abort, flash, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from flask_login import LoginManager, UserMixin, current_user, login_required, login_user, logout_user
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import and_, inspect, or_, text
@@ -32,7 +36,9 @@ app.config["UPLOAD_FOLDER"] = str(UPLOAD_FOLDER)
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = os.environ.get("SESSION_COOKIE_SECURE", "").lower() in {"1", "true", "yes"}
-app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024
+app.config["MAX_CONTENT_LENGTH"] = 40 * 1024 * 1024
+# The GitHub Pages copy of the site reads public content from this app.
+STATIC_SITE_ORIGIN = os.environ.get("STATIC_SITE_ORIGIN", "https://thanmayakanoop2010.github.io").rstrip("/")
 
 UPLOAD_FOLDER.mkdir(exist_ok=True)
 
@@ -125,6 +131,10 @@ class TeamMember(db.Model):
     bio = db.Column(db.Text, nullable=False)
     image_url = db.Column(db.String(255), default="")
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    # "president" (top of the Team page), "vp" (row under the president) or "member" (department pages)
+    team_group = db.Column(db.String(20), default="member")
+    department = db.Column(db.String(40), default="")
+    display_order = db.Column(db.Integer, default=0)
 
 
 class FundraisingCampaign(db.Model):
@@ -212,8 +222,35 @@ class GalleryImage(db.Model):
     department = db.Column(db.String(80), nullable=False)
     title = db.Column(db.String(160), default="")
     image_url = db.Column(db.String(255), nullable=False)
+    # "photo", "video" (an uploaded file in video_url) or "embed" (a YouTube/Vimeo/Drive player in video_url)
+    media_kind = db.Column(db.String(10), nullable=False, default="photo")
+    video_url = db.Column(db.String(255), default="")
     published = db.Column(db.Boolean, nullable=False, default=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class ChatMessage(db.Model):
+    """A message in a team chat room (MELTS Team, MELTS Leadership or a department)."""
+    __tablename__ = "chat_messages"
+
+    id = db.Column(db.Integer, primary_key=True)
+    room = db.Column(db.String(40), nullable=False, index=True)
+    sender_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    message = db.Column(db.String(2000), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    sender = db.relationship("User", foreign_keys=[sender_id])
+
+
+class ContactMessage(db.Model):
+    """A message sent from the website's contact form."""
+    __tablename__ = "contact_messages"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    email = db.Column(db.String(160), nullable=False)
+    message = db.Column(db.Text, nullable=False)
+    emailed = db.Column(db.Boolean, default=False, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
 
 
 class ImpactStatistic(db.Model):
@@ -256,6 +293,85 @@ class Partnership(db.Model):
     description = db.Column(db.Text, nullable=False)
     website = db.Column(db.String(255), default="")
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class StoredFile(db.Model):
+    """Uploaded photos and slideshow files, kept in the database so they survive restarts."""
+    __tablename__ = "stored_files"
+
+    id = db.Column(db.Integer, primary_key=True)
+    filename = db.Column(db.String(160), nullable=False)
+    content_type = db.Column(db.String(120), nullable=False)
+    data = db.Column(db.LargeBinary, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp"}
+DOCUMENT_EXTENSIONS = {".pdf", ".ppt", ".pptx"}
+VIDEO_EXTENSIONS = {".mp4", ".webm"}
+FILE_TYPES = {
+    ".mp4": "video/mp4",
+    ".webm": "video/webm",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".gif": "image/gif",
+    ".webp": "image/webp",
+    ".pdf": "application/pdf",
+    ".ppt": "application/vnd.ms-powerpoint",
+    ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+}
+
+
+def video_embed_url(value):
+    """Turn a YouTube, Vimeo or Google Drive link into a player address, or "" if it isn't one."""
+    link = safe_link(value)
+    if not link:
+        return ""
+    patterns = [
+        (r"^https?://(?:www\.|m\.)?youtube\.com/watch\?(?:.*&)?v=([\w-]{6,20})", "https://www.youtube-nocookie.com/embed/{}"),
+        (r"^https?://(?:www\.)?youtube\.com/(?:shorts|embed|live)/([\w-]{6,20})", "https://www.youtube-nocookie.com/embed/{}"),
+        (r"^https?://youtu\.be/([\w-]{6,20})", "https://www.youtube-nocookie.com/embed/{}"),
+        (r"^https?://(?:www\.)?vimeo\.com/(\d{4,12})", "https://player.vimeo.com/video/{}"),
+        (r"^https?://drive\.google\.com/file/d/([\w-]{10,80})", "https://drive.google.com/file/d/{}/preview"),
+    ]
+    for pattern, template in patterns:
+        match = re.match(pattern, link)
+        if match:
+            return template.format(match.group(1))
+    return ""
+
+
+def store_upload(upload, allowed_extensions):
+    """Save an uploaded file in the database.
+
+    Returns its URL, "" when no file was chosen, or None when the file type isn't allowed.
+    """
+    if not upload or not upload.filename:
+        return ""
+    safe_name = secure_filename(upload.filename) or "file"
+    extension = os.path.splitext(safe_name)[1].lower()
+    if extension not in allowed_extensions or extension not in FILE_TYPES:
+        return None
+    stored = StoredFile(filename=safe_name[-150:], content_type=FILE_TYPES[extension], data=upload.read())
+    db.session.add(stored)
+    db.session.flush()
+    return f"/files/{stored.id}/{stored.filename.lower()}"
+
+
+def delete_stored_file(url):
+    """Remove a database file when the thing using it is deleted."""
+    match = re.match(r"^/files/(\d+)/", url or "")
+    if match:
+        stored = db.session.get(StoredFile, int(match.group(1)))
+        if stored:
+            db.session.delete(stored)
+
+
+def safe_link(value):
+    """Allow only normal web links (like a Google Slides share link)."""
+    value = (value or "").strip()
+    return value if re.match(r"^https?://[^\s<>\"']+$", value) and len(value) <= 255 else ""
 
 
 class FavoriteCareer(db.Model):
@@ -304,12 +420,41 @@ QUIZ_LEVELS = {"elementary": "Elementary", "middle": "Middle school", "high": "H
 
 ROLE_LABELS = {
     "officer": "MELTS Officer",
-    "department_member": "Department Member",
+    "executive_member": "Executive",
+    "outreach_member": "Outreach",
+    "department_member": "Department",
     "social_media_manager": "Social Media Manager",
     "student": "Student",
     "parent": "Parent",
     "pending": "Pending",
 }
+
+# Officer: everything. Executive: My List, chat, and photos, videos, slideshows and
+# activities for every department. Outreach and Department: My List and chat.
+# Students: My List only.
+CHAT_ROLES = {"officer", "executive_member", "outreach_member", "department_member"}
+TEAM_ROLES = ("executive_member", "outreach_member", "department_member")
+EDITOR_ROLES = {"officer", "executive_member"}
+
+
+def role_title(user):
+    """The role shown beside someone's name, e.g. "Executive" or "Medicine Department"."""
+    if user.role == "department_member" and department_slug(user):
+        return f"{user.department.strip().title()} Department"
+    return ROLE_LABELS.get(user.role, user.role.replace("_", " ").title())
+
+
+def department_slug(user):
+    """The division slug a team member belongs to, or "" when it isn't one of the five."""
+    value = (getattr(user, "department", "") or "").strip().lower()
+    return value if value in DIVISION_SLUGS else ""
+
+
+def can_chat(user):
+    if not user or not user.is_authenticated or user.role not in CHAT_ROLES:
+        return False
+    return user.role == "officer" or user.approved
+
 
 PUBLIC_PAGES = {
     "home": "/",
@@ -349,10 +494,11 @@ def inject_globals():
     return {
         "role_labels": ROLE_LABELS,
         "is_officer": current_user.is_authenticated and current_user.role == "officer",
-        "can_use_member_space": current_user.is_authenticated and (
-            current_user.role == "officer"
-            or (current_user.approved and current_user.role in {"department_member", "social_media_manager"})
-        ),
+        "can_use_member_space": can_chat(current_user),
+        "can_edit_departments": current_user.is_authenticated and current_user.role in EDITOR_ROLES
+            and (current_user.role == "officer" or current_user.approved),
+        "role_title": role_title,
+        "approvals_waiting": awaiting_approval().count() if current_user.is_authenticated and current_user.role == "officer" else 0,
         "current_year": datetime.now(timezone.utc).year,
         "melts_account": account_config(),
     }
@@ -412,14 +558,14 @@ def about():
 def divisions():
     divisions = DivisionPage.query.order_by(DivisionPage.id.asc()).all()
     content = SiteContent.query.filter_by(key="divisions").first()
-    return render_template("divisions.html", divisions=divisions, content=content)
+    return render_template("divisions.html", divisions=divisions, content=content, monthly_theme=monthly_theme())
 
 
 @app.route("/division/<slug>")
 def division_detail(slug):
     division = DivisionPage.query.filter_by(slug=slug.lower()).first_or_404()
     posts = Post.query.filter_by(department=division.name, status="published").order_by(Post.created_at.desc()).all()
-    careers = Career.query.filter_by(department=division.name, published=True).order_by(Career.title.asc()).all()
+    careers = Career.query.filter_by(department=division.name, published=True).order_by(Career.created_at.desc()).all()
     presentations = Presentation.query.filter_by(department=division.name, published=True).order_by(Presentation.created_at.desc()).all()
     activities = Activity.query.filter_by(department=division.name, published=True).order_by(Activity.created_at.desc()).all()
     gallery = GalleryImage.query.filter_by(department=division.name, published=True).order_by(GalleryImage.created_at.desc()).all()
@@ -446,8 +592,7 @@ def career_detail(career_id):
 @app.route("/impact")
 def impact():
     statistics = ImpactStatistic.query.order_by(ImpactStatistic.display_order.asc(), ImpactStatistic.id.asc()).all()
-    workshop_count = Workshop.query.count()
-    participants_reached = db.session.query(db.func.coalesce(db.func.sum(Workshop.participants_reached), 0)).scalar()
+    workshop_count, participants_reached = workshop_numbers()
     return render_template(
         "impact.html",
         statistics=statistics,
@@ -465,7 +610,7 @@ def join():
 def workshops():
     content = SiteContent.query.filter_by(key="workshops").first()
     workshop_list = Workshop.query.order_by(Workshop.date.desc()).all()
-    participants_reached = db.session.query(db.func.coalesce(db.func.sum(Workshop.participants_reached), 0)).scalar()
+    participants_reached = workshop_numbers()[1]
     return render_template(
         "workshops.html",
         content=content,
@@ -661,8 +806,25 @@ def delete_partnership(partnership_id):
 
 @app.route("/team")
 def team_page():
-    team_members = TeamMember.query.order_by(TeamMember.created_at.asc()).all()
-    return render_template("team.html", team_members=team_members)
+    ordered = TeamMember.query.order_by(TeamMember.display_order.asc(), TeamMember.created_at.asc())
+    presidents = [m for m in ordered if m.team_group == "president"]
+    vps = [m for m in ordered if m.team_group == "vp"]
+    others = [m for m in ordered if m.team_group not in {"president", "vp"} and not m.department]
+    counts = {name: TeamMember.query.filter_by(team_group="member", department=name).count() for name in DIVISION_NAMES}
+    return render_template("team.html", presidents=presidents, vps=vps, others=others,
+                           division_names=DIVISION_NAMES, member_counts=counts)
+
+
+@app.route("/team/<department>")
+def team_department(department):
+    name = next((n for n in DIVISION_NAMES if n.lower() == department.lower()), None)
+    if not name:
+        abort(404)
+    members = TeamMember.query.filter_by(team_group="member", department=name).order_by(
+        TeamMember.display_order.asc(), TeamMember.created_at.asc()).all()
+    leads = TeamMember.query.filter_by(team_group="vp", department=name).all()
+    return render_template("team_department.html", department=name, members=members, leads=leads,
+                           division_names=DIVISION_NAMES)
 
 
 @app.route("/news")
@@ -684,9 +846,120 @@ def events():
     return render_template("events.html", events=event_list)
 
 
-@app.route("/contact")
+CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "melts.program@gmail.com")
+EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def one_line(value, limit):
+    return " ".join(str(value or "").split())[:limit]
+
+
+def send_contact_email(message):
+    """Email a contact-form message to the MELTS inbox. Returns True when it was sent.
+
+    Set RESEND_API_KEY (works on Render's free plan), or SMTP_HOST, SMTP_USER and
+    SMTP_PASSWORD (for example a Gmail app password). With neither, the message is
+    still saved for the officer inbox.
+    """
+    subject = f"MELTS website message from {message.name}"
+    body = f"From: {message.name} <{message.email}>\n\n{message.message}\n\nReply to this email to answer them."
+    try:
+        if os.environ.get("RESEND_API_KEY"):
+            payload = json.dumps({
+                "from": os.environ.get("CONTACT_FROM_EMAIL", "MELTS Website <onboarding@resend.dev>"),
+                "to": [CONTACT_EMAIL],
+                "reply_to": message.email,
+                "subject": subject,
+                "text": body,
+            }).encode("utf-8")
+            request_out = urllib.request.Request(
+                "https://api.resend.com/emails",
+                data=payload,
+                headers={
+                    "Authorization": f"Bearer {os.environ['RESEND_API_KEY']}",
+                    "Content-Type": "application/json",
+                    "User-Agent": "melts-website",
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(request_out, timeout=10) as response:
+                return 200 <= response.status < 300
+        if os.environ.get("SMTP_HOST") and os.environ.get("SMTP_USER"):
+            email = EmailMessage()
+            email["Subject"] = subject
+            email["From"] = os.environ["SMTP_USER"]
+            email["To"] = CONTACT_EMAIL
+            email["Reply-To"] = message.email
+            email.set_content(body)
+            with smtplib.SMTP(os.environ["SMTP_HOST"], int(os.environ.get("SMTP_PORT", "587")), timeout=10) as server:
+                server.starttls()
+                server.login(os.environ["SMTP_USER"], os.environ.get("SMTP_PASSWORD", ""))
+                server.send_message(email)
+            return True
+    except Exception as error:  # A failed email must never lose the message.
+        app.logger.warning("Contact email was not sent: %s", error)
+    return False
+
+
+def contact_return_url(value, sent):
+    """Send people from the GitHub Pages copy back to it; everyone else to /contact."""
+    value = str(value or "")
+    if value.startswith(STATIC_SITE_ORIGIN + "/") and len(value) < 300:
+        base = value.split("#")[0].split("?")[0]
+        return base + ("?sent=1" if sent else "?sent=0") + "#contact-form"
+    return url_for("contact", sent=1 if sent else None) + "#contact-form"
+
+
+@app.route("/contact", methods=["GET", "POST"])
 def contact():
-    return render_template("contact.html")
+    if request.method == "POST":
+        return_to = request.form.get("return_to")
+        if request.form.get("website"):  # Hidden field only robots fill in.
+            return redirect(contact_return_url(return_to, True))
+        name = one_line(request.form.get("name"), 120)
+        email = one_line(request.form.get("email"), 160).lower()
+        text_body = str(request.form.get("message", "")).strip()[:3000]
+        if not name or not EMAIL_PATTERN.match(email) or not text_body:
+            flash("Please add your name, a real email address and a message.", "error")
+            return redirect(contact_return_url(return_to, False))
+        recent = ContactMessage.query.filter(
+            ContactMessage.email == email,
+            ContactMessage.created_at >= datetime.utcnow() - timedelta(hours=1),
+        ).count()
+        if recent >= 5:
+            flash("Thanks! We already have your messages and will reply soon.", "success")
+            return redirect(contact_return_url(return_to, True))
+        message = ContactMessage(name=name, email=email, message=text_body)
+        db.session.add(message)
+        db.session.commit()
+        message.emailed = send_contact_email(message)
+        db.session.commit()
+        flash("Thanks for writing to MELTS! We'll reply to your email soon.", "success")
+        return redirect(contact_return_url(return_to, True))
+    return render_template("contact.html", sent=request.args.get("sent") == "1")
+
+
+@app.route("/admin/messages")
+@login_required
+@role_required("officer")
+def contact_inbox():
+    messages = ContactMessage.query.order_by(ContactMessage.created_at.desc()).all()
+    return render_template("contact_inbox.html", messages=messages, email_ready=bool(
+        os.environ.get("RESEND_API_KEY") or (os.environ.get("SMTP_HOST") and os.environ.get("SMTP_USER"))
+    ))
+
+
+@app.route("/admin/messages/<int:message_id>/delete", methods=["POST"])
+@login_required
+@role_required("officer")
+def delete_contact_message(message_id):
+    message = db.session.get(ContactMessage, message_id)
+    if not message:
+        abort(404)
+    db.session.delete(message)
+    db.session.commit()
+    flash("Message deleted.", "success")
+    return redirect(url_for("contact_inbox"))
 
 
 @app.route("/register", methods=["GET", "POST"])
@@ -700,8 +973,12 @@ def register():
         department = request.form.get("department", "").strip()
         reason = request.form.get("reason", "").strip()
         # Nobody can sign up as an officer: the only officer comes from the server settings.
-        if requested_role not in ROLE_LABELS or requested_role in {"pending", "officer"}:
+        if requested_role not in {"student", *TEAM_ROLES}:
             requested_role = "student"
+        if requested_role == "department_member" and department.lower() not in DIVISION_SLUGS:
+            flash("Choose which department you're in.", "error")
+            return redirect(url_for("register", next=safe_next(request.form.get("next"))))
+        department = department.title() if department.lower() in DIVISION_SLUGS else ""
 
         if not first_name or not last_name or not email or not password:
             flash("Please complete all required fields.", "error")
@@ -721,19 +998,23 @@ def register():
             reason=reason,
             approved=False,
         )
-        if requested_role == "student":
-            # Students can start saving careers right away; other roles still need an officer.
-            user.role = "student"
-            user.approved = True
+        # Everyone starts as a student so they can use My List right away. Anyone who
+        # asked for a team or parent account stays in the officer's approval queue.
+        user.role = "student"
+        user.approved = True
         user.set_password(password)
         db.session.add(user)
         db.session.commit()
-        if user.approved:
-            login_user(user)
+        login_user(user)
+        if requested_role == "student":
             flash(f"Welcome to MELTS, {user.first_name}! You can now save careers and quiz results.", "success")
-            return redirect(safe_next(request.form.get("next")) or url_for("dashboard"))
-        flash("Your application has been submitted and is pending approval.", "success")
-        return redirect(url_for("login"))
+        else:
+            flash(
+                f"Welcome to MELTS, {user.first_name}! You have a student account for now. "
+                f"An officer will review your request to be {with_article(ROLE_LABELS[requested_role])}.",
+                "success",
+            )
+        return redirect(safe_next(request.form.get("next")) or url_for("dashboard"))
 
     return render_template("register.html", next=safe_next(request.args.get("next")) or "")
 
@@ -774,8 +1055,11 @@ def dashboard():
     if current_user.role == "officer":
         return redirect(url_for("admin_dashboard"))
 
-    if current_user.role == "department_member":
-        return redirect(url_for("department_dashboard", department=current_user.department or "Medicine"))
+    if current_user.role == "executive_member":
+        return redirect(url_for("manage_universe_content"))
+
+    if current_user.role in {"outreach_member", "department_member"}:
+        return redirect(url_for("member_chat"))
 
     if current_user.role == "social_media_manager":
         return redirect(url_for("content_dashboard"))
@@ -802,17 +1086,34 @@ def dashboard():
     return redirect(url_for("home"))
 
 
+def with_article(label):
+    return ("an " if label[:1].lower() in "aeiou" else "a ") + label
+
+
+def awaiting_approval():
+    """Accounts waiting for an officer: students who asked for another account type
+    (plus any older accounts that were left unapproved)."""
+    return User.query.filter(
+        User.role != "officer",
+        or_(
+            User.approved.is_(False),
+            and_(User.role == "student", User.requested_role.in_(TEAM_ROLES)),
+        ),
+    ).order_by(User.created_at.desc())
+
+
 @app.route("/admin")
 @login_required
 @role_required("officer")
 def admin_dashboard():
-    pending_users = User.query.filter_by(approved=False).order_by(User.created_at.desc()).all()
+    pending_users = awaiting_approval().all()
     published_posts = Post.query.filter_by(status="published").order_by(Post.created_at.desc()).limit(5).all()
     campaigns = FundraisingCampaign.query.order_by(FundraisingCampaign.created_at.desc()).limit(5).all()
     events_list = Event.query.order_by(Event.date.asc()).limit(5).all()
     return render_template(
         "admin.html",
         pending_users=pending_users,
+        inbox_count=ContactMessage.query.count(),
         published_posts=published_posts,
         campaigns=campaigns,
         events_list=events_list,
@@ -821,10 +1122,13 @@ def admin_dashboard():
 
 @app.route("/admin/content", methods=["GET", "POST"])
 @login_required
-@role_required("officer")
+@role_required("executive_member")
 def manage_universe_content():
+    is_officer = current_user.role == "officer"
     if request.method == "POST":
         category = request.form.get("category", "")
+        if category in {"impact", "career"} and not is_officer:
+            abort(403)
         department = request.form.get("department", "Medicine").strip()
         title = request.form.get("title", "").strip()
         description = request.form.get("description", "").strip()
@@ -835,22 +1139,23 @@ def manage_universe_content():
             return redirect(url_for("manage_universe_content"))
 
         def save_upload(field_name, allowed_extensions):
-            upload = request.files.get(field_name)
-            if not upload or not upload.filename:
-                return ""
-            extension = os.path.splitext(secure_filename(upload.filename))[1].lower()
-            if extension not in allowed_extensions:
-                flash(f"Unsupported file type for {field_name}.", "error")
-                return None
-            filename = f"{uuid4().hex}{extension}"
-            upload.save(os.path.join(app.config["UPLOAD_FOLDER"], filename))
-            return f"/uploads/{filename}"
+            url = store_upload(request.files.get(field_name), allowed_extensions)
+            if url is None:
+                flash(f"That file type isn't allowed for {field_name}. Use {', '.join(sorted(allowed_extensions))}.", "error")
+            return url
 
         if category == "presentation":
-            file_url = save_upload("file", {".pdf", ".ppt", ".pptx", ".jpg", ".jpeg", ".png"})
-            image_url = save_upload("image", {".jpg", ".jpeg", ".png", ".gif", ".webp"})
+            file_url = save_upload("file", DOCUMENT_EXTENSIONS | {".jpg", ".jpeg", ".png"})
+            image_url = save_upload("image", IMAGE_EXTENSIONS)
             if file_url is None or image_url is None:
+                db.session.rollback()
                 return redirect(url_for("manage_universe_content"))
+            link_url = safe_link(request.form.get("link_url"))
+            if request.form.get("link_url", "").strip() and not link_url:
+                db.session.rollback()
+                flash("The slideshow link must start with http:// or https://.", "error")
+                return redirect(url_for("manage_universe_content"))
+            file_url = file_url or link_url
             db.session.add(Presentation(
                 department=department,
                 title=title,
@@ -861,8 +1166,9 @@ def manage_universe_content():
                 created_by=current_user.id,
             ))
         elif category == "activity":
-            image_url = save_upload("image", {".jpg", ".jpeg", ".png", ".gif", ".webp"})
+            image_url = save_upload("image", IMAGE_EXTENSIONS)
             if image_url is None:
+                db.session.rollback()
                 return redirect(url_for("manage_universe_content"))
             db.session.add(Activity(
                 department=department,
@@ -875,14 +1181,34 @@ def manage_universe_content():
                 published=published,
             ))
         elif category == "gallery":
-            image_url = save_upload("image", {".jpg", ".jpeg", ".png", ".gif", ".webp"})
+            image_url = save_upload("image", IMAGE_EXTENSIONS)
             if not image_url:
-                flash("Choose an image for the gallery.", "error")
+                db.session.rollback()
+                if image_url == "":
+                    flash("Choose an image for the gallery.", "error")
                 return redirect(url_for("manage_universe_content"))
             db.session.add(GalleryImage(
                 department=department,
                 title=title,
                 image_url=image_url,
+                published=published,
+            ))
+        elif category == "video":
+            video_file = save_upload("video", VIDEO_EXTENSIONS)
+            if video_file is None:
+                db.session.rollback()
+                return redirect(url_for("manage_universe_content"))
+            embed = video_embed_url(request.form.get("video_link"))
+            if not video_file and not embed:
+                db.session.rollback()
+                flash("Upload an MP4 or WebM video, or paste a YouTube, Vimeo or Google Drive link.", "error")
+                return redirect(url_for("manage_universe_content"))
+            db.session.add(GalleryImage(
+                department=department,
+                title=title,
+                image_url="",
+                media_kind="video" if video_file else "embed",
+                video_url=video_file or embed,
                 published=published,
             ))
         elif category == "career":
@@ -898,16 +1224,22 @@ def manage_universe_content():
             ))
         elif category == "impact":
             db.session.add(ImpactStatistic(
-                label=title,
-                value=description,
-                display_order=int(request.form.get("display_order", "0") or 0),
+                label=title[:80],
+                value=(description or "")[:40],
+                display_order=parse_order(request.form.get("display_order")),
             ))
         else:
             flash("Choose a valid content category.", "error")
             return redirect(url_for("manage_universe_content"))
 
         db.session.commit()
-        flash("Content was saved successfully.", "success")
+        flash("Saved! Here's how it looks on the site.", "success")
+        if category == "impact":
+            return redirect(url_for("impact"))
+        tab = {"presentation": "presentations", "activity": "activities", "gallery": "photos", "video": "photos", "career": "careers"}[category]
+        division = DivisionPage.query.filter(db.func.lower(DivisionPage.name) == department.lower()).first()
+        if division:
+            return redirect(url_for("division_detail", slug=division.slug) + "#" + tab)
         return redirect(url_for("manage_universe_content"))
 
     divisions = DivisionPage.query.order_by(DivisionPage.name.asc()).all()
@@ -924,13 +1256,25 @@ def manage_universe_content():
         gallery=gallery,
         careers=careers,
         impact_stats=impact_stats,
+        is_officer=is_officer,
+        workshop_number=SiteContent.query.filter_by(key="workshop_count").first(),
+        students_number=SiteContent.query.filter_by(key="students_impacted").first(),
     )
 
 
-@app.route("/admin/approvals", methods=["POST"])
+@app.route("/admin/approvals", methods=["GET", "POST"])
 @login_required
 @role_required("officer")
 def manage_approvals():
+    if request.method == "GET":
+        pending_users = awaiting_approval().all()
+        waiting_ids = {user.id for user in pending_users}
+        team_users = [
+            user for user in User.query.filter(User.approved.is_(True), User.role != "officer")
+            .order_by(User.role.asc(), User.first_name.asc()).all()
+            if user.id not in waiting_ids
+        ]
+        return render_template("approvals.html", pending_users=pending_users, team_users=team_users, division_names=DIVISION_NAMES)
     user_id = request.form.get("user_id")
     approve = request.form.get("approve")
     role = request.form.get("role", "student")
@@ -938,42 +1282,47 @@ def manage_approvals():
 
     if not user_id:
         flash("No user selected.", "error")
-        return redirect(url_for("admin_dashboard"))
+        return redirect(url_for("manage_approvals"))
 
     user = db.session.get(User, int(user_id))
     if not user:
         flash("User not found.", "error")
-        return redirect(url_for("admin_dashboard"))
+        return redirect(url_for("manage_approvals"))
 
     if approve == "approve":
-        if role not in ROLE_LABELS or role in {"officer", "pending"}:
+        if role not in {"student", *TEAM_ROLES}:
             flash("Only the main MELTS officer account can have officer access.", "error")
-            return redirect(url_for("admin_dashboard"))
+            return redirect(url_for("manage_approvals"))
+        if role == "department_member" and department.strip().lower() not in DIVISION_SLUGS:
+            flash("Choose which department this member belongs to.", "error")
+            return redirect(url_for("manage_approvals"))
         if user.role == "officer":
             flash("The main officer account can't be changed here.", "error")
-            return redirect(url_for("admin_dashboard"))
+            return redirect(url_for("manage_approvals"))
         user.role = role
-        user.department = department or user.department
+        if department.strip().lower() in DIVISION_SLUGS:
+            user.department = department.strip().title()
+        user.requested_role = role
         user.approved = True
         flash(f"{user.first_name} {user.last_name} was approved as {ROLE_LABELS.get(role, role)}.", "success")
     else:
         if user.role == "officer":
             flash("The main officer account can't be changed here.", "error")
-            return redirect(url_for("admin_dashboard"))
-        user.role = "pending"
-        user.approved = False
-        flash(f"{user.first_name} {user.last_name} was rejected and remains pending.", "warning")
+            return redirect(url_for("manage_approvals"))
+        # Turning down a request leaves them with their student account.
+        user.role = "student"
+        user.requested_role = "student"
+        user.approved = True
+        flash(f"{user.first_name} {user.last_name}'s request was declined. They keep their student account.", "warning")
 
     db.session.commit()
-    return redirect(url_for("admin_dashboard"))
+    return redirect(url_for("manage_approvals"))
 
 
 @app.route("/department/<department>")
 @login_required
 def department_dashboard(department):
-    if current_user.role not in {"officer", "department_member"}:
-        abort(403)
-    if current_user.role == "department_member" and current_user.department.lower() != department.lower():
+    if current_user.role != "officer":
         abort(403)
 
     department_posts = Post.query.filter_by(department=department.title()).order_by(Post.created_at.desc()).all()
@@ -1015,16 +1364,10 @@ def create_post():
             flash("Title and content are required.", "error")
             return redirect(url_for("create_post", department=department, return_to=return_to))
 
-        image_url = ""
-        if image and image.filename:
-            extension = os.path.splitext(secure_filename(image.filename))[1].lower()
-            if extension not in {".jpg", ".jpeg", ".png", ".gif", ".webp"}:
-                flash("Upload a JPG, PNG, GIF, or WebP image.", "error")
-                return redirect(url_for("create_post", department=department, return_to=return_to))
-            filename = f"{uuid4().hex}{extension}"
-            image_path = os.path.join(app.config["UPLOAD_FOLDER"], filename)
-            image.save(image_path)
-            image_url = f"/uploads/{filename}"
+        image_url = store_upload(image, IMAGE_EXTENSIONS)
+        if image_url is None:
+            flash("Upload a JPG, PNG, GIF, or WebP image.", "error")
+            return redirect(url_for("create_post", department=department, return_to=return_to))
 
         post = Post(
             title=title,
@@ -1127,30 +1470,65 @@ def manage_funding():
 @login_required
 @role_required("officer")
 def manage_team():
+    return save_team_member(None)
+
+
+@app.route("/team/<int:member_id>/edit", methods=["GET", "POST"])
+@login_required
+@role_required("officer")
+def edit_team_member(member_id):
+    member = db.session.get(TeamMember, member_id)
+    if not member:
+        abort(404)
+    return save_team_member(member)
+
+
+def save_team_member(member):
+    """Add a new team member (member is None) or update an existing one."""
     if request.method == "POST":
-        name = request.form.get("name", "").strip()
-        position = request.form.get("position", "").strip()
-        bio = request.form.get("bio", "").strip()
-        image = request.files.get("image")
+        name = request.form.get("name", "").strip()[:120]
+        position = request.form.get("position", "").strip()[:120]
+        bio = request.form.get("bio", "").strip()[:600]
+        group = request.form.get("team_group", "member")
+        group = group if group in {"president", "vp", "member"} else "member"
+        department = request.form.get("department", "")
+        department = department if department in DIVISION_NAMES else ""
+        back = url_for("edit_team_member", member_id=member.id) if member else url_for("manage_team")
 
-        if not name or not position or not bio:
-            flash("Name, position, and bio are required.", "error")
-            return redirect(url_for("manage_team"))
+        if not name or not position:
+            flash("Name and position are required.", "error")
+            return redirect(back)
+        if group == "member" and not department:
+            flash("Pick a department for a department member.", "error")
+            return redirect(back)
 
-        image_url = ""
-        if image and image.filename:
-            filename = secure_filename(image.filename)
-            image_path = os.path.join(app.config["UPLOAD_FOLDER"], filename)
-            image.save(image_path)
-            image_url = f"/uploads/{filename}"
+        image_url = store_upload(request.files.get("image"), IMAGE_EXTENSIONS)
+        if image_url is None:
+            db.session.rollback()
+            flash("Upload a JPG, PNG, GIF, or WebP photo.", "error")
+            return redirect(back)
 
-        member = TeamMember(name=name, position=position, bio=bio, image_url=image_url)
-        db.session.add(member)
+        if member is None:
+            member = TeamMember(name=name, position=position, bio=bio, image_url=image_url or "")
+            db.session.add(member)
+        else:
+            member.name, member.position, member.bio = name, position, bio
+            if image_url:
+                delete_stored_file(member.image_url)
+                member.image_url = image_url
+            elif request.form.get("remove_image") == "on":
+                delete_stored_file(member.image_url)
+                member.image_url = ""
+        member.team_group = group
+        member.department = department
+        member.display_order = parse_order(request.form.get("display_order"))
         db.session.commit()
-        flash("Team member added successfully.", "success")
+        flash(f"Saved {name}.", "success")
+        if group == "member":
+            return redirect(url_for("team_department", department=department.lower()))
         return redirect(url_for("team_page"))
 
-    return render_template("manage_team.html")
+    return render_template("manage_team.html", member=member, division_names=DIVISION_NAMES)
 
 
 @app.route("/team/<int:member_id>/delete", methods=["POST"])
@@ -1161,6 +1539,7 @@ def delete_team_member(member_id):
     if not member:
         flash("Team member not found.", "error")
         return redirect(url_for("team_page"))
+    delete_stored_file(member.image_url)
     db.session.delete(member)
     db.session.commit()
     flash("Team member removed.", "success")
@@ -1212,79 +1591,130 @@ def delete_campaign(campaign_id):
 @app.route("/profile", methods=["GET", "POST"])
 @login_required
 def profile():
+    needs_photo = current_user.role in CHAT_ROLES
     if request.method == "POST":
-        current_user.first_name = request.form.get("first_name", current_user.first_name).strip()
-        current_user.last_name = request.form.get("last_name", current_user.last_name).strip()
-        current_user.department = request.form.get("department", current_user.department).strip()
-        current_user.bio = request.form.get("bio", "").strip()[:500]
-        avatar_themes = {"coral", "mint", "sky", "sunshine", "lilac"}
-        avatar_characters = {"star", "sun", "leaf", "moon", "heart"}
-        submitted_theme = request.form.get("avatar_theme", "coral")
-        submitted_character = request.form.get("avatar_character", "star")
-        current_user.avatar_theme = submitted_theme if submitted_theme in avatar_themes else "coral"
-        current_user.avatar_character = submitted_character if submitted_character in avatar_characters else "star"
-        avatar_options = {
-            "avatar_mode": {"character", "photo"},
-            "avatar_skin": {"porcelain", "peach", "tan", "brown", "deep"},
-            "avatar_hair_style": {"curls", "waves", "long", "straight", "braids", "locs", "ponytail", "bun", "pixie", "half-up", "bob", "afro", "swoop", "none"},
-            "avatar_hair_color": {"black", "chestnut", "honey", "auburn", "pink"},
-            "avatar_eye_color": {"brown", "blue", "green", "hazel", "gray"},
-            "avatar_nose": {"soft", "button", "round"},
-            "avatar_accessory": {"none", "glasses", "bow", "crown", "flower", "star"},
-        }
-        for field, choices in avatar_options.items():
-            submitted_value = request.form.get(field, getattr(current_user, field))
-            setattr(current_user, field, submitted_value if submitted_value in choices else next(iter(choices)))
-
-        image = request.files.get("profile_image")
-        if image and image.filename:
-            extension = os.path.splitext(secure_filename(image.filename))[1].lower()
-            if extension not in {".jpg", ".jpeg", ".png", ".gif", ".webp"}:
-                flash("Choose a JPG, PNG, GIF, or WebP profile picture.", "error")
-                return redirect(url_for("profile"))
-            filename = f"profile-{current_user.id}-{uuid4().hex}{extension}"
-            image.save(os.path.join(app.config["UPLOAD_FOLDER"], filename))
-            current_user.profile_image_url = f"/uploads/{filename}"
+        first_name = one_line(request.form.get("first_name"), 80)
+        last_name = one_line(request.form.get("last_name"), 80)
+        if not first_name or not last_name:
+            flash("Please fill in your first and last name.", "error")
+            return redirect(url_for("profile"))
+        image_url = store_upload(request.files.get("profile_image"), IMAGE_EXTENSIONS)
+        if image_url is None:
+            db.session.rollback()
+            flash("Choose a JPG, PNG, GIF or WebP photo.", "error")
+            return redirect(url_for("profile"))
+        remove = request.form.get("remove_photo") == "1" and not needs_photo
+        if needs_photo and not image_url and not current_user.profile_image_url:
+            db.session.rollback()
+            flash("A photo of your face is required for team accounts.", "error")
+            return redirect(url_for("profile"))
+        current_user.first_name = first_name
+        current_user.last_name = last_name
+        if image_url:
+            delete_stored_file(current_user.profile_image_url)
+            current_user.profile_image_url = image_url
+            current_user.avatar_mode = "photo"
+        elif remove:
+            delete_stored_file(current_user.profile_image_url)
+            current_user.profile_image_url = ""
+            current_user.avatar_mode = "character"
         db.session.commit()
-        flash("Your profile was updated.", "success")
+        flash("Your profile was saved!", "success")
+        if needs_photo and request.form.get("then") == "chat":
+            return redirect(url_for("member_chat"))
         return redirect(url_for("profile"))
-    return render_template("profile.html", user=current_user)
+    return render_template("profile.html", user=current_user, needs_photo=needs_photo)
 
 
 def require_approved_member():
-    if current_user.role not in {"officer", "department_member", "social_media_manager"}:
+    if not can_chat(current_user):
         abort(403)
-    if current_user.role != "officer" and not current_user.approved:
-        abort(403)
+
+
+def chat_members():
+    """Everyone who can use the team chat."""
+    return User.query.filter(
+        User.role.in_(CHAT_ROLES),
+        or_(User.approved.is_(True), User.role == "officer"),
+    ).order_by(User.first_name.asc(), User.last_name.asc()).all()
 
 
 def get_chat_member(member_id):
     member = db.session.get(User, member_id)
-    if not member or (not member.approved and member.role != "officer") or member.id == current_user.id:
+    if not member or member.id == current_user.id or not can_chat_target(member):
         abort(404)
     return member
+
+
+def can_chat_target(user):
+    return user.role in CHAT_ROLES and (user.role == "officer" or user.approved)
+
+
+def chat_rooms_for(user):
+    """The group rooms this person can open, in sidebar order."""
+    rooms = [{"id": "everyone", "name": "MELTS Team", "topic": "Everyone on the MELTS team"}]
+    leader = user.role in EDITOR_ROLES
+    if leader:
+        rooms.append({"id": "leadership", "name": "MELTS Leadership", "topic": "The officer and executives"})
+    if leader or user.role == "outreach_member":
+        rooms.append({"id": "outreach", "name": "Outreach", "topic": "The outreach team"})
+    slugs = DIVISION_SLUGS if leader else [slug for slug in [department_slug(user)] if slug]
+    for slug in slugs:
+        name = DIVISION_NAMES[DIVISION_SLUGS.index(slug)]
+        rooms.append({"id": slug, "name": name, "topic": f"The {name} department", "department": slug})
+    return rooms
+
+
+def room_members(room_id, members):
+    if room_id == "everyone":
+        return members
+    if room_id == "leadership":
+        return [m for m in members if m.role in EDITOR_ROLES]
+    if room_id == "outreach":
+        return [m for m in members if m.role in EDITOR_ROLES or m.role == "outreach_member"]
+    return [m for m in members if m.role in EDITOR_ROLES or (m.role == "department_member" and department_slug(m) == room_id)]
+
+
+def get_chat_room(room_id):
+    for room in chat_rooms_for(current_user):
+        if room["id"] == room_id:
+            return room
+    abort(404)
+
+
+def chat_person(user):
+    return {
+        "id": user.id,
+        "name": f"{user.first_name} {user.last_name}".strip(),
+        "role": role_title(user),
+        "photo": user.profile_image_url or "",
+        "color": user.avatar_theme or "coral",
+    }
 
 
 @app.route("/chat")
 @login_required
 def member_chat():
     require_approved_member()
-    members = User.query.filter(
-        User.id != current_user.id,
-        or_(User.approved.is_(True), User.role == "officer"),
-    ).order_by(User.first_name.asc(), User.last_name.asc()).all()
-    followed_ids = {
-        follow.followed_id
-        for follow in MemberFollow.query.filter_by(follower_id=current_user.id).all()
-    }
+    if not current_user.profile_image_url:
+        flash("Add a photo of your face first. Everyone in the team chat has one, so people know who they're talking to.", "error")
+        return redirect(url_for("profile"))
+    members = chat_members()
+    rooms = chat_rooms_for(current_user)
+    for room in rooms:
+        room["members"] = [member.id for member in room_members(room["id"], members)]
+    people = [chat_person(member) for member in members]
     selected_member_id = request.args.get("member", type=int)
     if selected_member_id:
         get_chat_member(selected_member_id)
     return render_template(
-        "member_directory.html",
-        members=members,
-        followed_ids=followed_ids,
-        selected_member_id=selected_member_id,
+        "chat.html",
+        chat_data={
+            "me": current_user.id,
+            "rooms": rooms,
+            "people": people,
+            "start": {"dm": selected_member_id} if selected_member_id else {"room": request.args.get("room", "everyone")},
+        },
     )
 
 
@@ -1325,8 +1755,28 @@ def toggle_member_follow(member_id):
 @login_required
 def direct_chat(member_id):
     require_approved_member()
-    member = get_chat_member(member_id)
-    return render_template("direct_chat.html", member=member)
+    get_chat_member(member_id)
+    return redirect(url_for("member_chat", member=member_id))
+
+
+def read_chat_post():
+    """Returns (text, error_response)."""
+    if not request.is_json:
+        return None, ({"error": "Send messages as JSON."}, 400)
+    payload = request.get_json(silent=True) or {}
+    message_text = str(payload.get("message", "")).strip()
+    if not message_text:
+        return None, ({"error": "Write a message before sending."}, 400)
+    if len(message_text) > 2000:
+        return None, ({"error": "Messages must be 2000 characters or fewer."}, 400)
+    return message_text, None
+
+
+def after_id_arg():
+    try:
+        return max(0, int(request.args.get("after", 0)))
+    except (TypeError, ValueError):
+        return 0
 
 
 @app.route("/chat/<int:member_id>/messages", methods=["GET", "POST"])
@@ -1334,43 +1784,57 @@ def direct_chat(member_id):
 def direct_messages(member_id):
     require_approved_member()
     member = get_chat_member(member_id)
+    if request.method == "POST":
+        message_text, error = read_chat_post()
+        if error:
+            return error
+        message = DirectMessage(sender_id=current_user.id, recipient_id=member.id, message=message_text)
+        db.session.add(message)
+        db.session.commit()
+        return {"message": serialize_chat_message(message)}, 201
+
     conversation = DirectMessage.query.filter(
         or_(
             and_(DirectMessage.sender_id == current_user.id, DirectMessage.recipient_id == member.id),
             and_(DirectMessage.sender_id == member.id, DirectMessage.recipient_id == current_user.id),
         )
     )
+    return {"messages": latest_messages(conversation, DirectMessage)}
 
+
+@app.route("/chat/room/<room_id>/messages", methods=["GET", "POST"])
+@login_required
+def room_messages(room_id):
+    require_approved_member()
+    room = get_chat_room(room_id)
     if request.method == "POST":
-        payload = request.get_json(silent=True) or request.form
-        message_text = str(payload.get("message", "")).strip()
-        if not message_text:
-            return {"error": "Write a message before sending."}, 400
-        if len(message_text) > 2000:
-            return {"error": "Messages must be 2000 characters or fewer."}, 400
-        message = DirectMessage(sender_id=current_user.id, recipient_id=member.id, message=message_text)
+        message_text, error = read_chat_post()
+        if error:
+            return error
+        message = ChatMessage(room=room["id"], sender_id=current_user.id, message=message_text)
         db.session.add(message)
         db.session.commit()
-        return {"message": serialize_direct_message(message)}, 201
-
-    try:
-        after_id = max(0, int(request.args.get("after", 0)))
-    except (TypeError, ValueError):
-        after_id = 0
-    messages = conversation.filter(DirectMessage.id > after_id).order_by(DirectMessage.id.asc()).limit(100).all()
-    return {"messages": [serialize_direct_message(message) for message in messages]}
+        return {"message": serialize_chat_message(message)}, 201
+    return {"messages": latest_messages(ChatMessage.query.filter_by(room=room["id"]), ChatMessage)}
 
 
-def serialize_direct_message(message):
+def latest_messages(query, model):
+    """New messages after ?after=, or the latest 100 on first load, oldest first."""
+    after_id = after_id_arg()
+    if after_id:
+        rows = query.filter(model.id > after_id).order_by(model.id.asc()).limit(200).all()
+    else:
+        rows = list(reversed(query.order_by(model.id.desc()).limit(100).all()))
+    return [serialize_chat_message(row) for row in rows]
+
+
+def serialize_chat_message(message):
     return {
         "id": message.id,
         "message": message.message,
-        "sender": f"{message.sender.first_name} {message.sender.last_name}".strip(),
         "sender_id": message.sender_id,
-        "profile_image_url": message.sender.profile_image_url or "",
-        "avatar_theme": message.sender.avatar_theme or "coral",
-        "avatar_character": message.sender.avatar_character or "star",
-        "created_at": message.created_at.strftime("%b %d, %I:%M %p"),
+        "sender": f"{message.sender.first_name} {message.sender.last_name}".strip(),
+        "created_at": message.created_at.replace(tzinfo=timezone.utc).isoformat(),
     }
 
 
@@ -1413,6 +1877,209 @@ def edit_division(slug):
         flash("Division page updated.", "success")
         return redirect(url_for("division_detail", slug=division.slug))
     return render_template("division_edit.html", division=division)
+
+
+def parse_order(value):
+    try:
+        return max(-999, min(999, int(value or 0)))
+    except (TypeError, ValueError):
+        return 0
+
+
+def site_number(key, counted):
+    """An officer-set number from the content manager, or the counted value when none is set."""
+    row = SiteContent.query.filter_by(key=key).first()
+    value = (row.content or "").strip() if row else ""
+    return value or counted
+
+
+def workshop_numbers():
+    counted_workshops = Workshop.query.count()
+    counted_students = db.session.query(db.func.coalesce(db.func.sum(Workshop.participants_reached), 0)).scalar()
+    return site_number("workshop_count", counted_workshops), site_number("students_impacted", counted_students)
+
+
+@app.route("/admin/site-numbers", methods=["POST"])
+@login_required
+@role_required("officer")
+def edit_site_numbers():
+    for key, field in (("workshop_count", "workshop_count"), ("students_impacted", "students_impacted")):
+        value = request.form.get(field, "").strip()[:20]
+        row = SiteContent.query.filter_by(key=key).first()
+        if not row:
+            row = SiteContent(key=key, title=key.replace("_", " ").title(), content="")
+            db.session.add(row)
+        row.content = value
+    db.session.commit()
+    flash("Numbers saved! Here's the Impact page.", "success")
+    return redirect(url_for("impact"))
+
+
+def monthly_theme():
+    row = SiteContent.query.filter_by(key="monthly_theme").first()
+    return (row.content or "").strip() if row else ""
+
+
+@app.route("/admin/monthly-theme", methods=["GET", "POST"])
+@login_required
+@role_required("officer")
+def edit_monthly_theme():
+    if request.method == "POST":
+        theme = request.form.get("monthly_theme", "").strip()[:160]
+        row = SiteContent.query.filter_by(key="monthly_theme").first()
+        if not row:
+            db.session.add(SiteContent(key="monthly_theme", title="Monthly theme", content=theme))
+        else:
+            row.content = theme
+            row.updated_at = datetime.utcnow()
+        db.session.commit()
+        flash("Monthly theme saved!" if theme else "Monthly theme cleared. Explore now says Coming soon.", "success")
+        return redirect(url_for("divisions"))
+    return render_template("monthly_theme.html", theme=monthly_theme())
+
+
+CONTENT_KINDS = {
+    "presentation": Presentation,
+    "activity": Activity,
+    "gallery": GalleryImage,
+    "career": Career,
+    "impact": ImpactStatistic,
+}
+
+
+@app.route("/admin/content/<kind>/<int:item_id>/delete", methods=["POST"])
+@login_required
+@role_required("executive_member")
+def delete_content(kind, item_id):
+    if kind in {"impact", "career"} and current_user.role != "officer":
+        abort(403)
+    model = CONTENT_KINDS.get(kind)
+    item = db.session.get(model, item_id) if model else None
+    if not item:
+        abort(404)
+    for field in ("image_url", "file_url", "video_url"):
+        delete_stored_file(getattr(item, field, ""))
+    db.session.delete(item)
+    db.session.commit()
+    flash("Deleted.", "success")
+    return redirect(url_for("manage_universe_content") + "#manage-" + kind)
+
+
+@app.route("/admin/impact/<int:stat_id>/edit", methods=["POST"])
+@login_required
+@role_required("officer")
+def edit_impact_stat(stat_id):
+    stat = db.session.get(ImpactStatistic, stat_id)
+    if not stat:
+        abort(404)
+    label = request.form.get("label", "").strip()[:80]
+    value = request.form.get("value", "").strip()[:40]
+    if not label or not value:
+        flash("An impact number needs both a label and a value.", "error")
+        return redirect(url_for("manage_universe_content") + "#manage-impact")
+    stat.label = label
+    stat.value = value
+    stat.display_order = parse_order(request.form.get("display_order"))
+    db.session.commit()
+    flash(f"Updated \"{label}\".", "success")
+    return redirect(url_for("impact"))
+
+
+@app.route("/files/<int:file_id>/<path:name>")
+def stored_file(file_id, name):
+    stored = db.session.get(StoredFile, file_id)
+    if not stored:
+        abort(404)
+    inline = stored.content_type.startswith(("image/", "video/")) or stored.content_type == "application/pdf"
+    response = Response(stored.data, mimetype=stored.content_type)
+    if stored.content_type.startswith("video/"):
+        # Lets browsers (Safari especially) seek through videos.
+        response.make_conditional(request, accept_ranges=True, complete_length=len(stored.data))
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    response.headers["Content-Disposition"] = f'{"inline" if inline else "attachment"}; filename="{stored.filename}"'
+    response.headers["Access-Control-Allow-Origin"] = STATIC_SITE_ORIGIN
+    return response
+
+
+def absolute_url(url):
+    if url and url.startswith("/"):
+        return request.url_root.rstrip("/") + url
+    return url or ""
+
+
+def team_feed():
+    def card(member):
+        return {
+            "name": member.name,
+            "position": member.position,
+            "statement": member.bio or "",
+            "imageUrl": absolute_url(member.image_url),
+            "department": member.department or "",
+        }
+    ordered = TeamMember.query.order_by(TeamMember.display_order.asc(), TeamMember.created_at.asc()).all()
+    return {
+        "presidents": [card(m) for m in ordered if m.team_group == "president"],
+        "vps": [card(m) for m in ordered if m.team_group == "vp"],
+        "departments": {
+            name.lower(): [card(m) for m in ordered if m.team_group == "member" and m.department == name]
+            for name in DIVISION_NAMES
+        },
+    }
+
+
+@app.route("/api/site-info")
+def api_site_info():
+    """Public content for the GitHub Pages copy: theme, impact numbers, workshops and division media."""
+    workshops = Workshop.query.order_by(Workshop.date.desc()).all()
+    data = {
+        "monthlyTheme": monthly_theme(),
+        "impact": [
+            {"label": item.label, "value": item.value}
+            for item in ImpactStatistic.query.order_by(ImpactStatistic.display_order.asc(), ImpactStatistic.id.asc())
+        ],
+        "workshopCount": workshop_numbers()[0],
+        "participantsReached": workshop_numbers()[1],
+        "workshops": [
+            {
+                "title": item.title,
+                "description": item.description,
+                "date": item.date.isoformat() if item.date else "",
+                "location": item.location or "",
+                "participants": item.participants_reached or 0,
+            }
+            for item in workshops[:30]
+        ],
+        "divisions": {},
+        "team": team_feed(),
+    }
+    for name in DIVISION_NAMES:
+        data["divisions"][name.lower()] = {
+            "presentations": [
+                {"title": p.title, "description": p.description, "fileUrl": absolute_url(p.file_url), "imageUrl": absolute_url(p.image_url)}
+                for p in Presentation.query.filter_by(department=name, published=True).order_by(Presentation.created_at.desc())
+            ],
+            "activities": [
+                {
+                    "title": a.title, "description": a.description, "imageUrl": absolute_url(a.image_url),
+                    "goal": a.learning_objective or "", "materials": a.materials or "", "steps": a.instructions or "",
+                }
+                for a in Activity.query.filter_by(department=name, published=True).order_by(Activity.created_at.desc())
+            ],
+            "photos": [
+                {
+                    "title": g.title or "",
+                    "kind": g.media_kind or "photo",
+                    "imageUrl": absolute_url(g.image_url),
+                    "videoUrl": absolute_url(g.video_url) if g.media_kind == "video" else (g.video_url or ""),
+                }
+                for g in GalleryImage.query.filter_by(department=name, published=True).order_by(GalleryImage.created_at.desc())
+            ],
+        }
+    response = jsonify(data)
+    response.headers["Access-Control-Allow-Origin"] = STATIC_SITE_ORIGIN
+    response.headers["Cache-Control"] = "public, max-age=60"
+    return response
 
 
 @app.route("/uploads/<path:filename>")
@@ -1567,6 +2234,24 @@ with app.app_context():
         "avatar_nose": "VARCHAR(30) DEFAULT 'soft'",
         "avatar_accessory": "VARCHAR(30) DEFAULT 'none'",
     }
+    gallery_columns = {column["name"] for column in inspect(db.engine).get_columns("gallery_images")}
+    with db.engine.begin() as connection:
+        for column_name, column_definition in {
+            "media_kind": "VARCHAR(10) DEFAULT 'photo' NOT NULL",
+            "video_url": "VARCHAR(255) DEFAULT ''",
+        }.items():
+            if column_name not in gallery_columns:
+                connection.execute(text(f"ALTER TABLE gallery_images ADD COLUMN {column_name} {column_definition}"))
+    team_columns = {column["name"] for column in inspect(db.engine).get_columns("team_members")}
+    team_column_definitions = {
+        "team_group": "VARCHAR(20) DEFAULT 'member'",
+        "department": "VARCHAR(40) DEFAULT ''",
+        "display_order": "INTEGER DEFAULT 0",
+    }
+    with db.engine.begin() as connection:
+        for column_name, column_definition in team_column_definitions.items():
+            if column_name not in team_columns:
+                connection.execute(text(f"ALTER TABLE team_members ADD COLUMN {column_name} {column_definition}"))
     with db.engine.begin() as connection:
         for column_name, column_definition in user_column_definitions.items():
             if column_name not in user_columns:

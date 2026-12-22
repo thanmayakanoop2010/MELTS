@@ -40,7 +40,10 @@
     <div class="user-actions">
       {% if current_user.is_authenticated %}
         {% if can_use_member_space %}
-          <a class="button button-secondary" href="{{ url_for('member_chat') }}">Members</a>
+          <a class="button button-secondary" href="{{ url_for('member_chat') }}">&#128172; Chat</a>
+        {% endif %}
+        {% if is_officer %}
+          <a class="button button-secondary nav-approvals" href="{{ url_for('manage_approvals') }}">Approvals{% if approvals_waiting %} <span class="approval-badge">{{ approvals_waiting }}</span>{% endif %}</a>
         {% endif %}
         <a class="button button-secondary" href="{{ url_for('profile') }}">Profile</a>
         <a class="button button-secondary" href="{{ url_for('dashboard') }}">Dashboard</a>

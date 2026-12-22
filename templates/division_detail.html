@@ -18,7 +18,7 @@
     <button type="button" role="tab" id="tab-careers" aria-controls="panel-careers" data-tab="careers">Careers</button>
     <button type="button" role="tab" id="tab-presentations" aria-controls="panel-presentations" data-tab="presentations">Presentations</button>
     <button type="button" role="tab" id="tab-activities" aria-controls="panel-activities" data-tab="activities">Activities</button>
-    <button type="button" role="tab" id="tab-photos" aria-controls="panel-photos" data-tab="photos">Photos</button>
+    <button type="button" role="tab" id="tab-photos" aria-controls="panel-photos" data-tab="photos">Photos &amp; Videos</button>
   </div>
 
   <section class="division-panel" role="tabpanel" id="panel-careers" aria-labelledby="tab-careers">
@@ -49,7 +49,7 @@
             {% if presentation.image_url %}<img class="post-image" src="{{ presentation.image_url }}" alt="Cover for {{ presentation.title }}">{% endif %}
             <h3>{{ presentation.title }}</h3>
             <p>{{ presentation.description }}</p>
-            {% if presentation.file_url %}<a class="button button-secondary" href="{{ presentation.file_url }}" target="_blank" rel="noopener">View presentation</a>{% endif %}
+            {% if presentation.file_url %}<a class="button button-secondary" href="{{ presentation.file_url }}" target="_blank" rel="noopener">Open slideshow</a>{% endif %}
           </article>
         {% endfor %}
       </div>
@@ -83,13 +83,26 @@
     {% if gallery %}
       <div class="gallery-grid">
         {% for photo in gallery %}
+          {% if photo.media_kind == 'video' %}
+          <figure class="gallery-item gallery-video">
+            <video src="{{ photo.video_url }}" controls preload="metadata" playsinline></video>
+            {% if photo.title %}<figcaption>{{ photo.title }}</figcaption>{% endif %}
+          </figure>
+          {% elif photo.media_kind == 'embed' %}
+          <figure class="gallery-item gallery-video">
+            <iframe src="{{ photo.video_url }}" title="{{ photo.title or 'MELTS video' }}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+            {% if photo.title %}<figcaption>{{ photo.title }}</figcaption>{% endif %}
+          </figure>
+          {% else %}
           <button class="gallery-item" type="button" data-full-image="{{ photo.image_url }}" aria-label="Open {{ photo.title or 'gallery photo' }}">
-            <img src="{{ photo.image_url }}" alt="{{ photo.title or ('MELTS ' ~ division.name ~ ' workshop') }}">
+            <img src="{{ photo.image_url }}" alt="{{ photo.title or ('MELTS ' ~ division.name ~ ' workshop') }}" loading="lazy">
+            {% if photo.title %}<span class="gallery-caption">{{ photo.title }}</span>{% endif %}
           </button>
+          {% endif %}
         {% endfor %}
       </div>
     {% else %}
-      <p class="coming-soon"><span aria-hidden="true">&#128248;</span> Photos from our events are coming soon.</p>
+      <p class="coming-soon"><span aria-hidden="true">&#128248;</span> Photos and videos from our events are coming soon.</p>
     {% endif %}
   </section>
 

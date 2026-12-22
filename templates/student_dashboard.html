@@ -8,6 +8,9 @@
       <h1>Student Dashboard</h1>
     </div>
   </div>
+  {% if user.requested_role and user.requested_role != 'student' %}
+  <p class="flash flash-success request-waiting">&#9203; Your request to be {{ 'an' if role_labels.get(user.requested_role, user.requested_role)[:1] in 'AEIOU' else 'a' }} {{ role_labels.get(user.requested_role, user.requested_role) }} is waiting for an officer. Until then you have a student account.</p>
+  {% endif %}
 
   <div class="stats-row">
     <div class="stat-card"><span>Welcome</span><strong>{{ user.first_name }}</strong></div>

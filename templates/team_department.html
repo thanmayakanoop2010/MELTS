@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}MELTS | {{ department }} Team{% endblock %}
+{% block content %}
+<section class="page-shell team-page">
+  <a class="text-link" href="{{ url_for('team_page') }}">&larr; Back to the whole team</a>
+  <div class="section-header">
+    <p class="eyebrow">meet our team</p>
+    <h1>{{ department }} team</h1>
+  </div>
+  {% if is_officer %}
+    <div class="admin-link-wrap">
+      <a class="button button-primary" href="{{ url_for('manage_team', department=department) }}">Add a {{ department }} member</a>
+    </div>
+  {% endif %}
+
+  {% if leads %}
+    <div class="team-grid">
+      {% for member in leads %}{% include '_team_card.html' %}{% endfor %}
+    </div>
+  {% endif %}
+
+  {% if members %}
+    <div class="team-grid">
+      {% for member in members %}{% include '_team_card.html' %}{% endfor %}
+    </div>
+  {% elif not leads %}
+    <p class="coming-soon-text">The {{ department }} team is coming soon.</p>
+  {% endif %}
+
+  <nav class="team-dept-buttons" aria-label="Other department teams">
+    {% for name in division_names %}
+      <a class="team-dept-button team-dept-{{ name|lower }}{% if name == department %} is-current{% endif %}" href="{{ url_for('team_department', department=name|lower) }}"{% if name == department %} aria-current="page"{% endif %}>{{ name }}</a>
+    {% endfor %}
+  </nav>
+</section>
+{% endblock %}

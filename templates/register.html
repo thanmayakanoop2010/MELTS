@@ -27,14 +27,24 @@
 
       <label for="requested_role">Requested account type</label>
       <select id="requested_role" name="requested_role">
-        <option value="department_member">Department Member</option>
-        <option value="social_media_manager">Social Media Manager</option>
         <option value="student" selected>Student</option>
-        <option value="parent">Parent</option>
+        <option value="executive_member">Executive</option>
+        <option value="outreach_member">Outreach</option>
+        <option value="department_member">Department</option>
       </select>
+      <small class="form-help" id="role-help">Students can start right away. Executive, Outreach and Department accounts are for the MELTS team and need an officer's approval. You'll use a student account until then.</small>
 
-      <label for="department">Favorite department (optional)</label>
-      <input type="text" id="department" name="department" placeholder="Medicine, Technology, Science, etc.">
+      <div id="department-field" hidden>
+        <label for="department">Which department?</label>
+        <select id="department" name="department">
+          <option value="">Choose one…</option>
+          <option>Medicine</option>
+          <option>Engineering</option>
+          <option>Law</option>
+          <option>Technology</option>
+          <option>Science</option>
+        </select>
+      </div>
 
       <label for="reason">Anything you want us to know? (optional)</label>
       <textarea id="reason" name="reason" rows="4" placeholder="Officers and team members: tell us why you need access."></textarea>
@@ -44,4 +54,18 @@
     <p class="auth-link">Already have an account? <a href="{{ url_for('login', next=next or None) }}">Login</a></p>
   </div>
 </section>
+<script>
+  (() => {
+    const role = document.getElementById("requested_role");
+    const field = document.getElementById("department-field");
+    const department = document.getElementById("department");
+    const sync = () => {
+      const needs = role.value === "department_member";
+      field.hidden = !needs;
+      department.required = needs;
+    };
+    role.addEventListener("change", sync);
+    sync();
+  })();
+</script>
 {% endblock %}

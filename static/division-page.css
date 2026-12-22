@@ -321,3 +321,101 @@ html main > .division-page#my-list-page { --div-color: #ff6b8b; }
   white-space: nowrap;
 }
 
+
+/* ---------- Officer-uploaded slideshows, activities and photos ---------- */
+.division-panel .card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 340px));
+  justify-content: center;
+  gap: 1.4rem;
+}
+.division-panel .info-card {
+  display: flex;
+  flex-direction: column;
+  gap: .6rem;
+  padding: 1.1rem 1.2rem 1.3rem;
+  border: 2px solid color-mix(in srgb, var(--div-color) 55%, transparent);
+  border-top: 8px solid var(--div-color);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--w-panel-solid) 88%, transparent) !important;
+  color: var(--w-cream) !important;
+  box-shadow: 0 5px 0 var(--w-edge), 0 16px 34px rgba(0, 0, 0, .3);
+}
+.division-panel .info-card h3 { margin: .2rem 0 0; color: var(--w-cream); font-size: 1.3rem; }
+.division-panel .info-card p { margin: 0; color: var(--w-soft) !important; line-height: 1.5; }
+.division-panel .info-card strong { color: var(--w-cream); }
+.division-panel .post-image {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  margin: 0;
+  object-fit: cover;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .06);
+}
+.division-panel .info-card .button { align-self: flex-start; margin-top: auto; }
+.division-panel .gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1rem;
+}
+.division-panel .gallery-item {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid color-mix(in srgb, var(--div-color) 55%, transparent);
+  border-radius: 18px;
+  background: var(--w-panel-solid);
+  box-shadow: 0 4px 0 var(--w-edge);
+  cursor: zoom-in;
+}
+.division-panel .gallery-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 300ms ease;
+}
+.division-panel .gallery-item:hover img { transform: scale(1.05); }
+.division-panel .gallery-item figcaption,
+.division-panel .gallery-item .gallery-caption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 1.4rem .8rem .6rem;
+  background: linear-gradient(transparent, rgba(8, 4, 20, .85));
+  color: #fff;
+  font-weight: 800;
+  font-size: .9rem;
+  text-align: left;
+}
+@media (prefers-reduced-motion: reduce) {
+  .division-panel .gallery-item img { transition: none; }
+}
+
+/* Videos sit in the same grid, two columns wide, with the caption below the player. */
+.division-panel .gallery-item.gallery-video {
+  grid-column: span 2;
+  aspect-ratio: auto;
+  display: flex;
+  flex-direction: column;
+  cursor: default;
+}
+.division-panel .gallery-video video,
+.division-panel .gallery-video iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  background: #000;
+}
+.division-panel .gallery-item.gallery-video figcaption {
+  position: static;
+  padding: .7rem .9rem;
+  background: none;
+  color: var(--w-cream);
+}
+@media (max-width: 520px) {
+  .division-panel .gallery-item.gallery-video { grid-column: auto; }
+}

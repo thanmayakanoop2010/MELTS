@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}MELTS | Monthly Theme{% endblock %}
+{% block content %}
+<section class="auth-shell">
+  <div class="auth-card">
+    <p class="eyebrow">explore page</p>
+    <h1>&#127775; Monthly theme</h1>
+    <p class="form-help">This shows at the top of the Explore page as &ldquo;Our monthly theme is: &hellip;&rdquo;. Leave it empty to show &ldquo;Coming soon&rdquo;.</p>
+    <form method="post">
+      <label for="monthly_theme">This month&rsquo;s theme</label>
+      <input id="monthly_theme" name="monthly_theme" maxlength="160" placeholder="Example: Space Explorers" value="{{ theme }}" autofocus>
+      <button class="button button-primary full-width" type="submit">Save theme</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

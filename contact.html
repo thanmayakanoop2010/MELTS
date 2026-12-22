@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#05030a">
+  <meta name="description" content="Send a message to the MELTS team.">
+  <title>MELTS | Contact</title>
+  <link rel="icon" type="image/png" href="static/melts-logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="static/styles.css">
+  <link rel="stylesheet" href="static/cosmic-theme.css">
+  <link rel="stylesheet" href="static/world-3d.css">
+  <link rel="stylesheet" href="static/melts-account.css">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem("melts-theme")||"night"}catch(e){}</script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand-wrap">
+      <a class="brand" href="index.html">
+        <img class="melts-wordmark" src="static/melts-wordmark.png" alt="MELTS">
+      </a>
+    </div>
+    <nav class="main-nav" id="main-nav" aria-label="Primary navigation">
+      <a href="index.html">Home</a>
+      <a href="about.html">About</a>
+      <a href="explore.html">Explore</a>
+      <a href="team.html">Our Team</a>
+      <a href="impact.html">Impact</a>
+      <a href="workshops.html">Workshops</a>
+      <a href="quiz.html">Career Quiz</a>
+      <a href="my-list.html" class="nav-my-list"><span aria-hidden="true">&#9829;</span> My List</a>
+    </nav>
+    <button class="menu-button" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="main-nav">
+      <span></span><span></span>
+    </button>
+    <div class="user-actions">
+      <a class="button button-secondary" href="https://melts-cv7k.onrender.com/login">Login</a>
+      <a class="button button-primary" href="https://melts-cv7k.onrender.com/register">Register</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-shell narrow-page contact-page">
+      <p class="eyebrow">contact</p>
+      <h1>Reach the MELTS team.</h1>
+      <p>Questions, ideas, or want MELTS at your school? Send us a message and it goes straight to our team inbox. We'll reply to the email you give us.</p>
+
+      <form class="contact-form" id="contact-form" method="post" action="https://melts-cv7k.onrender.com/contact">
+        <p class="contact-sent" role="status" id="contact-sent" hidden>&#10003; Thanks! Your message was sent to MELTS.</p>
+        <p class="contact-sent contact-failed" role="alert" id="contact-failed" hidden>Please add your name, a real email address and a message.</p>
+        <input type="hidden" name="return_to" id="contact-return">
+        <label for="contact-name">Your name</label>
+        <input id="contact-name" name="name" maxlength="120" autocomplete="name" required>
+        <label for="contact-email">Your email</label>
+        <input id="contact-email" name="email" type="email" maxlength="160" autocomplete="email" required>
+        <label for="contact-message">Message</label>
+        <textarea id="contact-message" name="message" rows="6" maxlength="3000" required></textarea>
+        <div class="contact-trap" aria-hidden="true">
+          <label for="contact-website">Leave this empty</label>
+          <input id="contact-website" name="website" tabindex="-1" autocomplete="off">
+        </div>
+        <button class="button button-primary" type="submit" id="contact-send">Send message</button>
+        <p class="form-help">Kids under 13: please ask a parent or guardian before sending us a message. Sending can take up to a minute the first time while our server wakes up.</p>
+      </form>
+
+      <p>Or email us directly: <a href="mailto:melts.program@gmail.com">melts.program@gmail.com</a></p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div>
+      <a class="brand brand-small" href="index.html">
+        <img class="melts-wordmark melts-wordmark-footer" src="static/melts-wordmark.png" alt="MELTS">
+      </a>
+      <div class="footer-info">
+        <p>Medicine • Engineering • Law • Technology • Science</p>
+        <p class="footer-contact">Contact us: <a href="mailto:melts.program@gmail.com">melts.program@gmail.com</a></p>
+      </div>
+    </div>
+    <div class="footer-pages">
+      <a href="explore.html">Explore</a>
+      <a href="team.html">Our Team</a>
+      <a href="impact.html">Impact</a>
+      <a href="workshops.html">Workshops</a>
+      <a href="quiz.html">Career Quiz</a>
+      <a href="contact.html">Contact</a>
+    </div>
+  </footer>
+  <script src="static/melts-config.js"></script>
+  <script src="static/melts-account.js"></script>
+  <script>
+    (() => {
+      const form = document.getElementById("contact-form");
+      const app = (window.MELTS_APP_URL || "https://melts-cv7k.onrender.com").replace(/\/$/, "");
+      form.action = app + "/contact";
+      document.getElementById("contact-return").value = location.origin + location.pathname;
+      const sent = new URLSearchParams(location.search).get("sent");
+      if (sent === "1") document.getElementById("contact-sent").hidden = false;
+      if (sent === "0") document.getElementById("contact-failed").hidden = false;
+      form.addEventListener("submit", () => {
+        const button = document.getElementById("contact-send");
+        button.textContent = "Sending…";
+        setTimeout(() => { button.disabled = true; }, 0);
+      });
+    })();
+  </script>
+  <script src="static/app.js"></script>
+  <script type="module" src="static/world-3d.js"></script>
+</body>
+</html>

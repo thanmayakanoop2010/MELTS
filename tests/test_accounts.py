@@ -70,16 +70,16 @@ def test_quiz_results_are_saved_and_shown_on_dashboard(client, student):
     assert client.post('/api/quiz-results', json={'level': 'college', 'top': 'Technology'}).status_code == 400
 
 
-def test_parent_accounts_still_need_approval(client):
-    email = f'parent-{uuid4().hex[:8]}@family.com'
+def test_requests_start_as_students_until_approved(client):
+    email = f'outreach-{uuid4().hex[:8]}@team.com'
     client.get('/logout')
     client.post('/register', data={
-        'first_name': 'Pat', 'last_name': 'Parent', 'email': email,
-        'password': 'StrongPass1!', 'requested_role': 'parent',
+        'first_name': 'Pat', 'last_name': 'Outreach', 'email': email,
+        'password': 'StrongPass1!', 'requested_role': 'outreach_member',
     })
     with app.app_context():
         user = User.query.filter_by(email=email).first()
-        assert user.approved is False
+        assert (user.role, user.approved, user.requested_role) == ('student', True, 'outreach_member')
         db.session.delete(user)
         db.session.commit()
 

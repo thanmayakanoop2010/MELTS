@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="static/styles.css">
   <link rel="stylesheet" href="static/cosmic-theme.css">
   <link rel="stylesheet" href="static/world-3d.css">
+  <link rel="stylesheet" href="static/melts-account.css">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem("melts-theme")||"night"}catch(e){}</script>
 </head>
 <body>
@@ -33,6 +34,10 @@
     <button class="menu-button" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="main-nav">
       <span></span><span></span>
     </button>
+    <div class="user-actions">
+      <a class="button button-secondary" href="https://melts-cv7k.onrender.com/login">Login</a>
+      <a class="button button-primary" href="https://melts-cv7k.onrender.com/register">Register</a>
+    </div>
   </header>
 
   <main>
@@ -57,10 +62,12 @@
       <div class="section-header partnership-list-heading">
         <div><p class="eyebrow">learn together</p><h2>Workshops</h2></div>
       </div>
-      <article class="info-card">
+      <div data-workshop-list>
+        <article class="info-card">
         <h3>No workshops listed yet.</h3>
         <p>New learning experiences will be shared here as they are scheduled.</p>
       </article>
+      </div>
     </section>
   </main>
 
@@ -77,8 +84,12 @@
       <a href="explore.html">Explore</a>
       <a href="team.html">Our Team</a>
       <a href="impact.html">Impact</a>
+      <a href="contact.html">Contact</a>
     </div>
   </footer>
+  <script src="static/melts-config.js"></script>
+  <script src="static/melts-account.js"></script>
+  <script src="static/melts-live.js"></script>
   <script src="static/app.js"></script>
   <script type="module" src="static/world-3d.js"></script>
 </body>

@@ -1,34 +1,47 @@
 {% extends 'base.html' %}
 {% block title %}MELTS | Team{% endblock %}
 {% block content %}
-<section class="page-shell">
+<section class="page-shell team-page">
   <div class="section-header">
     <p class="eyebrow">meet our team</p>
     <h1>The MELTS leadership team</h1>
   </div>
-  {% if current_user.is_authenticated and current_user.role == 'officer' %}
+  {% if is_officer %}
     <div class="admin-link-wrap">
       <a class="button button-primary" href="{{ url_for('manage_team') }}">Add team member</a>
     </div>
   {% endif %}
-  <div class="card-grid three-up">
-    {% for member in team_members %}
-      <article class="info-card team-card">
-        {% if member.image_url %}
-          <img src="{{ member.image_url }}" alt="{{ member.name }}">
-        {% endif %}
-        <h3>{{ member.name }}</h3>
-        <p class="team-role">{{ member.position }}</p>
-        <p>{{ member.bio }}</p>
-        {% if current_user.is_authenticated and current_user.role == 'officer' %}
-          <form method="post" action="{{ url_for('delete_team_member', member_id=member.id) }}" class="inline-delete-form">
-            <button type="submit" class="button button-secondary danger-button">Remove</button>
-          </form>
-        {% endif %}
-      </article>
-    {% else %}
-      <article class="info-card"><h3>No team members yet</h3><p>Officers can add team profiles here.</p></article>
+
+  {% if presidents %}
+    <div class="team-lead-row">
+      {% for member in presidents %}{% with size='lead' %}{% include '_team_card.html' %}{% endwith %}{% endfor %}
+    </div>
+  {% endif %}
+
+  {% if vps %}
+    <h2 class="team-heading">Vice Presidents</h2>
+    <div class="team-grid">
+      {% for member in vps %}{% include '_team_card.html' %}{% endfor %}
+    </div>
+  {% endif %}
+
+  {% if others %}
+    <div class="team-grid">
+      {% for member in others %}{% include '_team_card.html' %}{% endfor %}
+    </div>
+  {% endif %}
+
+  {% if not presidents and not vps and not others %}
+    <p class="coming-soon-text">Our team is coming together. Check back soon to meet the MELTS leaders!</p>
+  {% endif %}
+
+  <h2 class="team-heading">Meet our departments</h2>
+  <nav class="team-dept-buttons" aria-label="Department teams">
+    {% for name in division_names %}
+      <a class="team-dept-button team-dept-{{ name|lower }}" href="{{ url_for('team_department', department=name|lower) }}">
+        {{ name }}<small>{{ member_counts[name] }} {{ 'member' if member_counts[name] == 1 else 'members' }}</small>
+      </a>
     {% endfor %}
-  </div>
+  </nav>
 </section>
 {% endblock %}

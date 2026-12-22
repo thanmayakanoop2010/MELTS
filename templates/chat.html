@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}MELTS | Team chat{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='melts-chat.css') }}">{% endblock %}
+{% block body_class %}chat-page{% endblock %}
+{% block content %}
+<section class="chat-app" id="chat-app" aria-label="MELTS team chat">
+  <aside class="chat-sidebar" aria-label="Conversations">
+    <label class="chat-search">
+      <span class="visually-hidden">Find or start a conversation</span>
+      <input type="search" id="chat-search" placeholder="Find or start a conversation" autocomplete="off">
+    </label>
+    <div class="chat-sidebar-scroll">
+      <p class="chat-section-title">Group chats</p>
+      <ul class="chat-list" id="chat-rooms"></ul>
+      <p class="chat-section-title">Direct messages</p>
+      <ul class="chat-list" id="chat-people"></ul>
+      <p class="chat-empty-search" id="chat-no-match" hidden>Nobody matches that name.</p>
+    </div>
+    <div class="chat-me" id="chat-me"></div>
+  </aside>
+
+  <section class="chat-main" aria-label="Conversation">
+    <header class="chat-header">
+      <button class="chat-back" type="button" id="chat-back" aria-label="Back to conversations">&#8592;</button>
+      <span class="chat-header-icon" id="chat-header-icon" aria-hidden="true">#</span>
+      <div class="chat-header-copy">
+        <h1 id="chat-title">MELTS Team</h1>
+        <p id="chat-topic"></p>
+      </div>
+    </header>
+    <div class="chat-feed" id="chat-feed" aria-live="polite" tabindex="0"></div>
+    <form class="chat-composer" id="chat-form">
+      <label class="visually-hidden" for="chat-input">Message</label>
+      <textarea id="chat-input" rows="1" maxlength="2000" placeholder="Message MELTS Team" required></textarea>
+      <button type="submit" class="chat-send" aria-label="Send">&#10148;</button>
+    </form>
+    <p class="chat-error" id="chat-error" role="alert" hidden></p>
+  </section>
+
+  <aside class="chat-members" aria-label="People in this conversation">
+    <h2 id="chat-members-title">Members</h2>
+    <ul class="chat-member-list" id="chat-members"></ul>
+  </aside>
+</section>
+<script id="chat-data" type="application/json">{{ chat_data|tojson }}</script>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='melts-chat.js') }}"></script>{% endblock %}

@@ -5,18 +5,32 @@
   everyone counts as logged out and the login buttons go to account.html.
 */
 (function () {
+  const appUrl = (window.MELTS_APP_URL || "").replace(/\/$/, "");
   const config = window.MELTS_ACCOUNT || {
     mode: "static",
     loggedIn: false,
     favorites: [],
-    loginUrl: "account.html#login",
-    registerUrl: "account.html#register"
+    loginUrl: appUrl ? appUrl + "/login" : "account.html#login",
+    registerUrl: appUrl ? appUrl + "/register" : "account.html#register"
   };
+
+  // The same page on the full MELTS app, so people land back where they were after logging in.
+  function appPathForThisPage() {
+    const page = window.location.pathname.split("/").pop() || "index.html";
+    const params = new URLSearchParams(window.location.search);
+    if (page === "division.html" && params.get("slug")) return "/division/" + encodeURIComponent(params.get("slug")) + window.location.hash;
+    if (page === "quiz.html") return "/career-quiz";
+    if (page === "my-list.html") return "/my-list";
+    if (page === "explore.html") return "/divisions";
+    return "/";
+  }
   const favorites = new Set(config.favorites || []);
 
   function withNext(url) {
-    if (config.mode !== "server") return url;
-    const next = window.location.pathname + window.location.search + window.location.hash;
+    let next;
+    if (config.mode === "server") next = window.location.pathname + window.location.search + window.location.hash;
+    else if (appUrl) next = appPathForThisPage();
+    else return url;
     return url + (url.includes("?") ? "&" : "?") + "next=" + encodeURIComponent(next);
   }
 
@@ -70,7 +84,7 @@
   function showLoginPrompt(options) {
     const opts = Object.assign({
       icon: "\u2665",
-      title: "Log in to save careers",
+      title: "Log in to favorite careers",
       text: "Make a free MELTS account so you can heart careers and find them again later in My List.",
       skip: "Not now"
     }, options || {});
@@ -80,7 +94,7 @@
     dialog.querySelector("#melts-login-title").textContent = opts.title;
     dialog.querySelector(".melts-login-text").textContent = config.mode === "server"
       ? opts.text
-      : opts.text + " Accounts are on the full MELTS site.";
+      : opts.text + " You\u2019ll go to the MELTS account site (it can take up to a minute to wake up).";
     dialog.querySelector("[data-login]").href = withNext(config.loginUrl);
     dialog.querySelector("[data-register]").href = withNext(config.registerUrl);
     dialog.querySelector("[data-skip]").textContent = opts.skip;
@@ -88,6 +102,19 @@
     else dialog.setAttribute("open", "");
     dialog.querySelector("[data-login]").focus();
   }
+
+  // My List is only for logged-in visitors: logged-out clicks get the login pop-up instead.
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest("a.nav-my-list");
+    if (!link || config.loggedIn) return;
+    event.preventDefault();
+    showLoginPrompt({
+      icon: "\u{1F496}",
+      title: "Log in to see My List",
+      text: "My List keeps the careers you hearted. Log in or sign up to see yours.",
+      skip: "Not now"
+    });
+  });
 
   window.MeltsAccount = {
     mode: config.mode,

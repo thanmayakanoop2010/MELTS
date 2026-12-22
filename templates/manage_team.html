@@ -1,24 +1,44 @@
 {% extends 'base.html' %}
-{% block title %}MELTS | Manage Team{% endblock %}
+{% block title %}MELTS | {{ 'Edit' if member else 'Add' }} Team Member{% endblock %}
 {% block content %}
+{% set chosen_group = member.team_group if member else ('member' if request.args.get('department') else 'vp') %}
+{% set chosen_dept = member.department if member else request.args.get('department', '') %}
 <section class="auth-shell">
   <div class="auth-card wide-card">
     <p class="eyebrow">team management</p>
-    <h1>Add a team member</h1>
+    <h1>{{ 'Edit ' ~ member.name if member else 'Add a team member' }}</h1>
     <form method="post" enctype="multipart/form-data">
+      <label for="team_group">Where do they show up?</label>
+      <select id="team_group" name="team_group">
+        <option value="president" {{ 'selected' if chosen_group == 'president' }}>President (top of the Team page)</option>
+        <option value="vp" {{ 'selected' if chosen_group == 'vp' }}>Vice President (row under the president)</option>
+        <option value="member" {{ 'selected' if chosen_group == 'member' }}>Department member (on a department&rsquo;s team page)</option>
+      </select>
+
+      <label for="department">Department <small>(needed for department members; optional for VPs)</small></label>
+      <select id="department" name="department">
+        <option value="">None</option>
+        {% for name in division_names %}<option value="{{ name }}" {{ 'selected' if chosen_dept == name }}>{{ name }}</option>{% endfor %}
+      </select>
+
       <label for="name">Full name</label>
-      <input type="text" id="name" name="name" required>
+      <input type="text" id="name" name="name" maxlength="120" required value="{{ member.name if member else '' }}">
 
-      <label for="position">Position</label>
-      <input type="text" id="position" name="position" required>
+      <label for="position">Title</label>
+      <input type="text" id="position" name="position" maxlength="120" required placeholder="Vice President of Outreach" value="{{ member.position if member else '' }}">
 
-      <label for="bio">Short bio</label>
-      <textarea id="bio" name="bio" rows="5" required></textarea>
+      <label for="bio">Their statement <small>(a few sentences in their own words)</small></label>
+      <textarea id="bio" name="bio" rows="4" maxlength="600">{{ member.bio if member else '' }}</textarea>
 
-      <label for="image">Photo</label>
-      <input type="file" id="image" name="image" accept="image/*">
+      <label for="image">Photo {% if member and member.image_url %}<small>(choose a new one to replace it)</small>{% endif %}</label>
+      {% if member and member.image_url %}<img class="manage-thumb" src="{{ member.image_url }}" alt="Current photo of {{ member.name }}">{% endif %}
+      <input type="file" id="image" name="image" accept=".jpg,.jpeg,.png,.gif,.webp">
+      {% if member and member.image_url %}<label class="publish-check"><input type="checkbox" name="remove_image"> Remove the current photo</label>{% endif %}
 
-      <button class="button button-primary full-width" type="submit">Save team member</button>
+      <label for="display_order">Order <small>(lower numbers show first)</small></label>
+      <input type="number" id="display_order" name="display_order" value="{{ member.display_order if member and member.display_order else 0 }}">
+
+      <button class="button button-primary full-width" type="submit">{{ 'Save changes' if member else 'Add team member' }}</button>
     </form>
   </div>
 </section>

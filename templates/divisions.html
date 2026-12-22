@@ -2,7 +2,8 @@
 {% block title %}MELTS | Divisions{% endblock %}
 {% block content %}
 <section class="page-shell">
-  <p class="monthly-theme"><span class="monthly-theme-label">Our monthly theme is:</span> <span class="monthly-theme-value">Coming soon</span></p>
+  <p class="monthly-theme"><span class="monthly-theme-label">Our monthly theme is:</span> <span class="monthly-theme-value">{{ monthly_theme or 'Coming soon' }}</span></p>
+  {% if is_officer %}<a class="monthly-theme-edit" href="{{ url_for('edit_monthly_theme') }}">&#9998; Change the monthly theme</a>{% endif %}
   <div class="section-header">
     <p class="eyebrow">our divisions</p>
     <h1>The MELTS fields</h1>

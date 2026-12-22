@@ -3,48 +3,109 @@
 {% block content %}
 <section class="dashboard-shell content-manager">
   <div class="page-header">
-    <div><p class="eyebrow">Officer Portal</p><h1>Universe Content Manager</h1></div>
+    <div><p class="eyebrow">{{ 'Officer portal' if is_officer else 'Executive tools' }}</p><h1>Department content</h1></div>
+    <div class="admin-link-wrap">
+      {% if is_officer %}
+      <a class="button button-secondary" href="{{ url_for('edit_monthly_theme') }}">&#127775; Monthly theme</a>
+      <a class="button button-secondary" href="{{ url_for('team_page') }}">Team</a>
+      <a class="button button-secondary" href="{{ url_for('manage_workshops') }}">Workshops</a>
+      {% endif %}
+      <a class="button button-secondary" href="{{ url_for('member_chat') }}">&#128172; Chat</a>
+    </div>
   </div>
 
   <form method="post" enctype="multipart/form-data" class="content-upload-form panel-card">
-    <h2>Upload published content</h2>
+    <h2>Add content</h2>
+    <p class="form-help">Pick a department and what you're adding, then fill in the boxes that go with it. When you save, you'll go to the page where it shows up. Uploads stay saved after the site restarts (40 MB max; for long videos, paste a YouTube link instead).</p>
     <div class="form-grid">
       <label>Department
         <select name="department">
           {% for division in divisions %}<option value="{{ division.name }}">{{ division.name }}</option>{% endfor %}
         </select>
       </label>
-      <label>Content category
+      <label>What are you adding?
         <select name="category" id="content-category">
-          <option value="presentation">Presentation</option>
+          <option value="presentation">Slideshow / presentation</option>
+          <option value="gallery">Photo</option>
+          <option value="video">Video</option>
           <option value="activity">Hands-on activity</option>
-          <option value="gallery">Photo gallery</option>
-          <option value="career">Career profile</option>
-          <option value="impact">Impact statistic</option>
+          {% if is_officer %}<option value="impact">Impact number</option>{% endif %}
         </select>
       </label>
-      <label>Title <input type="text" name="title" required></label>
-      <label>Description / value <textarea name="description" rows="3"></textarea></label>
-      <label>Presentation or resource file <input type="file" name="file" accept=".pdf,.ppt,.pptx,.jpg,.jpeg,.png"></label>
-      <label>Thumbnail or photo <input type="file" name="image" accept=".jpg,.jpeg,.png,.gif,.webp"></label>
-      <label>Subjects <input type="text" name="subjects"></label>
-      <label>Skills <input type="text" name="skills"></label>
-      <label>Interesting fact <textarea name="facts" rows="2"></textarea></label>
-      <label>Educational pathway <textarea name="pathway" rows="2"></textarea></label>
-      <label>Learning objective <textarea name="learning_objective" rows="2"></textarea></label>
-      <label>Materials <textarea name="materials" rows="2"></textarea></label>
-      <label>Instructions <textarea name="instructions" rows="3"></textarea></label>
-      <label>Display order <input type="number" name="display_order" value="0"></label>
+      <label>Title (for an impact number: its label, like &ldquo;Students reached&rdquo;) <input type="text" name="title" required></label>
+      <label>Description (for an impact number: the value, like &ldquo;250&rdquo;) <textarea name="description" rows="3"></textarea></label>
+      <label>Slideshow link (Google Slides, Canva, etc.) <input type="url" name="link_url" placeholder="https://docs.google.com/presentation/..."></label>
+      <label>Or upload a slideshow file (PDF, PPT, PPTX) <input type="file" name="file" accept=".pdf,.ppt,.pptx,.jpg,.jpeg,.png"></label>
+      <label>Photo or cover picture (JPG, PNG, GIF, WebP) <input type="file" name="image" accept=".jpg,.jpeg,.png,.gif,.webp"></label>
+      <label>Video link (YouTube, Vimeo or Google Drive) <input type="url" name="video_link" placeholder="https://www.youtube.com/watch?v=..."></label>
+      <label>Or upload a short video (MP4 or WebM) <input type="file" name="video" accept=".mp4,.webm,video/mp4,video/webm"></label>
+      <label>Learning goal (activities) <textarea name="learning_objective" rows="2"></textarea></label>
+      <label>Materials (activities) <textarea name="materials" rows="2"></textarea></label>
+      <label>Steps (activities) <textarea name="instructions" rows="3"></textarea></label>
+      {% if is_officer %}<label>Display order (impact numbers: lower shows first) <input type="number" name="display_order" value="0"></label>{% endif %}
       <label class="publish-check"><input type="checkbox" name="published" checked> Publish immediately</label>
     </div>
     <button class="button button-primary" type="submit">Save content</button>
   </form>
 
+  {% if is_officer %}
+  <section class="panel-card manage-section" id="manage-numbers">
+    <h2>Workshops &amp; students impacted</h2>
+    <p class="form-help">These numbers show on the Impact and Workshops pages. Leave a box empty to count automatically from the workshops you've added.</p>
+    <form method="post" action="{{ url_for('edit_site_numbers') }}" class="impact-edit-form">
+      <label>Number of workshops <input name="workshop_count" maxlength="20" placeholder="Count automatically" value="{{ workshop_number.content if workshop_number else '' }}"></label>
+      <label>Students we impacted <input name="students_impacted" maxlength="20" placeholder="Count automatically" value="{{ students_number.content if students_number else '' }}"></label>
+      <button class="button button-primary" type="submit">Save numbers</button>
+    </form>
+  </section>
+
+  <section class="panel-card manage-section" id="manage-impact">
+    <h2>Impact numbers ({{ impact_stats|length }})</h2>
+    <p class="form-help">Change a value and press Save. These show on the Impact page.</p>
+    {% for stat in impact_stats %}
+      <div class="manage-row">
+        <form method="post" action="{{ url_for('edit_impact_stat', stat_id=stat.id) }}" class="impact-edit-form">
+          <label>Label <input name="label" value="{{ stat.label }}" maxlength="80" required></label>
+          <label>Value <input name="value" value="{{ stat.value }}" maxlength="40" required></label>
+          <label>Order <input type="number" name="display_order" value="{{ stat.display_order or 0 }}"></label>
+          <button class="button button-primary" type="submit">Save</button>
+        </form>
+        <form method="post" action="{{ url_for('delete_content', kind='impact', item_id=stat.id) }}" onsubmit="return confirm('Delete the impact number &quot;{{ stat.label }}&quot;?');">
+          <button class="button button-secondary" type="submit">Delete</button>
+        </form>
+      </div>
+    {% else %}
+      <p>No impact numbers yet. Add one above with &ldquo;Impact number&rdquo;.</p>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% set lists = [
+    ('presentation', 'Slideshows', presentations),
+    ('gallery', 'Photos & videos', gallery),
+    ('activity', 'Activities', activities),
+  ] + ([('career', 'Career profiles', careers)] if is_officer else []) %}
   <div class="content-summary-grid">
-    <section class="panel-card"><h2>Presentations ({{ presentations|length }})</h2>{% for item in presentations %}<p><strong>{{ item.title }}</strong><br><small>{{ item.department }} · {{ 'Published' if item.published else 'Hidden' }}</small></p>{% else %}<p>No presentations yet.</p>{% endfor %}</section>
-    <section class="panel-card"><h2>Activities ({{ activities|length }})</h2>{% for item in activities %}<p><strong>{{ item.title }}</strong><br><small>{{ item.department }} · {{ 'Published' if item.published else 'Hidden' }}</small></p>{% else %}<p>No activities yet.</p>{% endfor %}</section>
-    <section class="panel-card"><h2>Career profiles ({{ careers|length }})</h2>{% for item in careers %}<p><strong>{{ item.title }}</strong><br><small>{{ item.department }} · {{ 'Published' if item.published else 'Hidden' }}</small></p>{% else %}<p>No careers yet.</p>{% endfor %}</section>
-    <section class="panel-card"><h2>Gallery ({{ gallery|length }})</h2>{% for item in gallery %}<p><strong>{{ item.title or 'Workshop photo' }}</strong><br><small>{{ item.department }}</small></p>{% else %}<p>No photos yet.</p>{% endfor %}</section>
+    {% for kind, heading, items in lists %}
+      <section class="panel-card manage-section" id="manage-{{ kind }}">
+        <h2>{{ heading }} ({{ items|length }})</h2>
+        {% for item in items %}
+          <div class="manage-row">
+            {% if kind == 'gallery' and item.image_url %}<img class="manage-thumb" src="{{ item.image_url }}" alt="">{% elif kind == 'gallery' %}<span class="manage-thumb manage-thumb-video" aria-hidden="true">&#9654;</span>{% endif %}
+            <p>
+              <strong>{{ item.title or ('Video' if kind == 'gallery' and not item.image_url else 'Photo') }}</strong><br>
+              <small>{{ item.department }}{% if item.published is defined %} &middot; {{ 'Published' if item.published else 'Hidden' }}{% endif %}</small>
+              {% if kind == 'presentation' and item.file_url %}<br><a href="{{ item.file_url }}" target="_blank" rel="noopener">Open slideshow</a>{% endif %}
+            </p>
+            <form method="post" action="{{ url_for('delete_content', kind=kind, item_id=item.id) }}" onsubmit="return confirm('Delete this?');">
+              <button class="button button-secondary" type="submit">Delete</button>
+            </form>
+          </div>
+        {% else %}
+          <p>None yet.</p>
+        {% endfor %}
+      </section>
+    {% endfor %}
   </div>
 </section>
 {% endblock %}
