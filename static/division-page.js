@@ -2,119 +2,73 @@ const divisionData = {
   medicine: {
     name: "Medicine",
     headline: "Health starts with understanding people.",
-    summary: "MELTS Medicine helps students explore care, problem solving, health systems, and the human story behind science.",
-    careers: [
-      {
-        title: "Cardiologist",
-        description: "A cardiologist studies and cares for the heart and blood vessels.",
-        subjects: "Biology, chemistry",
-        skills: "Listening, observation, teamwork",
-        fact: "The heart beats about 100,000 times each day.",
-        pathway: "High school science, college, medical school"
-      },
-      {
-        title: "Neurologist",
-        description: "A neurologist studies the brain, spinal cord, and nervous system.",
-        subjects: "Biology, anatomy",
-        skills: "Problem solving, patience",
-        fact: "Your brain uses many cells to send fast signals.",
-        pathway: "High school science, college, medical school"
-      }
-    ]
+    summary: "MELTS Medicine helps students explore care, problem solving, health systems, and the human story behind science."
   },
   engineering: {
     name: "Engineering",
     headline: "Build smarter solutions for the real world.",
-    summary: "MELTS Engineering encourages students to design, test, iterate, and innovate through hands-on learning.",
-    careers: [
-      {
-        title: "Biomedical Engineer",
-        description: "A biomedical engineer designs tools that improve healthcare.",
-        subjects: "Physics, biology, math",
-        skills: "Design, testing, creativity",
-        fact: "Artificial limbs and heart monitors often begin with engineering.",
-        pathway: "High school STEM, college engineering"
-      },
-      {
-        title: "Civil Engineer",
-        description: "A civil engineer plans bridges, roads, and safe public spaces.",
-        subjects: "Math, physics",
-        skills: "Planning, communication",
-        fact: "Civil engineers help communities build resilient places.",
-        pathway: "High school STEM, college engineering"
-      }
-    ]
+    summary: "MELTS Engineering encourages students to design, test, iterate, and innovate through hands-on learning."
   },
   law: {
     name: "Law",
     headline: "Equity, rights, and civic leadership matter.",
-    summary: "MELTS Law introduces students to ethics, justice, policy, and how legal systems shape community life.",
-    careers: [
-      {
-        title: "Attorney",
-        description: "An attorney advises people and represents them in legal matters.",
-        subjects: "History, English, civics",
-        skills: "Research, speaking, reasoning",
-        fact: "Lawyers use evidence and clear arguments.",
-        pathway: "High school civics, college, law school"
-      },
-      {
-        title: "Forensic Specialist",
-        description: "A forensic specialist examines evidence and explains findings.",
-        subjects: "Science, math",
-        skills: "Observation, accuracy",
-        fact: "Small details can help answer important questions.",
-        pathway: "High school science, college forensics"
-      }
-    ]
+    summary: "MELTS Law introduces students to ethics, justice, policy, and how legal systems shape community life."
   },
   technology: {
     name: "Technology",
     headline: "Explore the tools shaping tomorrow.",
-    summary: "MELTS Technology blends coding, digital literacy, AI, and creativity to help students think critically in a digital world.",
-    careers: [
-      {
-        title: "Software Developer",
-        description: "A software developer creates applications and digital tools.",
-        subjects: "Computer science, math",
-        skills: "Coding, debugging, teamwork",
-        fact: "A single app can contain thousands of small instructions.",
-        pathway: "High school coding, college or technical training"
-      },
-      {
-        title: "Cybersecurity Analyst",
-        description: "A cybersecurity analyst protects computers and information.",
-        subjects: "Computer science, math",
-        skills: "Critical thinking, ethics",
-        fact: "Strong passwords are one layer of digital safety.",
-        pathway: "High school STEM, college or cybersecurity certification"
-      }
-    ]
+    summary: "MELTS Technology blends coding, digital literacy, AI, and creativity to help students think critically in a digital world."
   },
   science: {
     name: "Science",
     headline: "Ask bold questions and test ideas.",
-    summary: "MELTS Science supports discovery, experimentation, and exploration with a focus on evidence and curiosity.",
-    careers: [
-      {
-        title: "Microbiologist",
-        description: "A microbiologist studies tiny organisms.",
-        subjects: "Biology, chemistry",
-        skills: "Observation, careful testing",
-        fact: "Many microbes are helpful to people and ecosystems.",
-        pathway: "High school science, college science"
-      },
-      {
-        title: "Environmental Scientist",
-        description: "An environmental scientist studies how nature and people interact.",
-        subjects: "Earth science, biology",
-        skills: "Research, data analysis",
-        fact: "Small changes in ecosystems can affect many species.",
-        pathway: "High school science, college environmental science"
-      }
-    ]
+    summary: "MELTS Science supports discovery, experimentation, and exploration with a focus on evidence and curiosity."
   }
 };
+
+const divisionLook = {
+  medicine: { color: "#4f9cf0", icon: "\u{1FA7A}" },
+  engineering: { color: "#e5487a", icon: "\u2699\uFE0F" },
+  law: { color: "#c8901c", icon: "\u2696\uFE0F" },
+  technology: { color: "#a57ff0", icon: "\u{1F4BB}" },
+  science: { color: "#4aab3c", icon: "\u{1F52C}" }
+};
+
+const LIST_KEY = "melts-my-list";
+
+function readList() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LIST_KEY) || "[]");
+    return Array.isArray(saved) ? saved : [];
+  } catch (error) {
+    return [];
+  }
+}
+
+function writeList(list) {
+  try { localStorage.setItem(LIST_KEY, JSON.stringify(list)); } catch (error) { /* private mode */ }
+}
+
+const BLS_BASE = "https://www.bls.gov/ooh/";
+const payFormat = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+
+// Turn the compact rows in melts-careers.js into career objects.
+function careersFor(slug) {
+  const rows = (window.MELTS_CAREERS && window.MELTS_CAREERS[slug]) || [];
+  const education = window.MELTS_EDUCATION || {};
+  return rows.map(([title, path, description, eduCode, pay, time]) => ({
+    title,
+    url: BLS_BASE + path,
+    description,
+    education: (education[eduCode] || {}).label || "",
+    time: time || (education[eduCode] || {}).time || "",
+    pay: typeof pay === "number" ? payFormat.format(pay) + " a year" : ""
+  })).sort((x, y) => x.title.localeCompare(y.title));
+}
+
+function careerId(slug, career) {
+  return slug + ":" + career.title;
+}
 
 function createTextElement(tagName, className, text) {
   const element = document.createElement(tagName);
@@ -123,27 +77,111 @@ function createTextElement(tagName, className, text) {
   return element;
 }
 
-function createCareerCard(career, slug, name) {
-  const card = createTextElement("article", "info-card career-card", "");
-  const badge = createTextElement("span", `badge badge-${slug}`, name);
-  card.appendChild(badge);
+function createCareerCard(career, slug) {
+  const look = divisionLook[slug];
+  const id = careerId(slug, career);
+  const card = document.createElement("article");
+  card.className = "career-tile";
+  card.style.setProperty("--div-color", look.color);
+  card.dataset.careerId = id;
+
+  const top = document.createElement("div");
+  top.className = "career-tile-top";
+  top.appendChild(createTextElement("span", "career-tile-badge", look.icon + " " + divisionData[slug].name));
+  const heart = document.createElement("button");
+  heart.type = "button";
+  heart.className = "heart-button";
+  heart.dataset.careerId = id;
+  heart.dataset.careerTitle = career.title;
+  heart.innerHTML = "<span aria-hidden=\"true\"></span>";
+  top.appendChild(heart);
+  card.appendChild(top);
+
   card.appendChild(createTextElement("h3", "", career.title));
-  card.appendChild(createTextElement("p", "", career.description));
+  card.appendChild(createTextElement("p", "career-tile-desc", career.description));
 
+  const stats = document.createElement("div");
+  stats.className = "career-tile-stats";
   [
-    ["Subjects", career.subjects],
-    ["Skills", career.skills],
-    ["Did you know?", career.fact],
-    ["Possible pathway", career.pathway]
-  ].forEach(([label, value]) => {
-    const detail = document.createElement("p");
-    const strong = createTextElement("strong", "", `${label}: `);
-    detail.appendChild(strong);
-    detail.appendChild(document.createTextNode(value));
-    card.appendChild(detail);
+    ["\u23F3", "Time to get there", career.time],
+    ["\u{1F393}", "Education needed", career.education],
+    ["\u{1F4B0}", "Median pay (U.S.)", career.pay]
+  ].forEach(([icon, label, value]) => {
+    if (!value) return;
+    const stat = document.createElement("div");
+    stat.className = "career-stat";
+    stat.appendChild(createTextElement("span", "career-stat-icon", icon));
+    const text = document.createElement("div");
+    text.appendChild(createTextElement("span", "career-stat-label", label));
+    text.appendChild(createTextElement("span", "career-stat-value", value));
+    stat.appendChild(text);
+    stats.appendChild(stat);
   });
+  card.appendChild(stats);
 
+  const more = createTextElement("a", "career-tile-link", "Learn more on BLS \u2197");
+  more.href = career.url;
+  more.target = "_blank";
+  more.rel = "noopener";
+  more.setAttribute("aria-label", "Learn more about " + career.title + " on the Bureau of Labor Statistics website (opens in a new tab)");
+  card.appendChild(more);
   return card;
+}
+
+function findCareer(id) {
+  const cut = id.indexOf(":");
+  const slug = id.slice(0, cut);
+  const title = id.slice(cut + 1);
+  if (!divisionData[slug]) return null;
+  const career = careersFor(slug).find((item) => item.title === title);
+  return career ? { slug, career } : null;
+}
+
+function refreshHearts() {
+  const list = readList();
+  document.querySelectorAll(".heart-button").forEach((button) => {
+    const saved = list.includes(button.dataset.careerId);
+    const title = button.dataset.careerTitle;
+    button.setAttribute("aria-pressed", saved ? "true" : "false");
+    button.setAttribute("aria-label", (saved ? "Remove " : "Save ") + title + (saved ? " from" : " to") + " My List");
+    button.firstChild.textContent = saved ? "\u2665" : "\u2661";
+  });
+}
+
+function renderMyList() {
+  const holder = document.getElementById("my-list-cards");
+  holder.replaceChildren();
+  const found = readList().map(findCareer).filter(Boolean);
+  found.forEach(({ slug, career }) => holder.appendChild(createCareerCard(career, slug)));
+  document.getElementById("my-list-empty").hidden = found.length > 0;
+  document.getElementById("my-list-total").textContent = found.length
+    ? "You saved " + found.length + (found.length === 1 ? " career." : " careers.")
+    : "";
+  refreshHearts();
+}
+
+function toggleSaved(heart) {
+  const id = heart.dataset.careerId;
+  const list = readList();
+  const at = list.indexOf(id);
+  if (at === -1) list.push(id); else list.splice(at, 1);
+  writeList(list);
+  heart.classList.remove("pop");
+  void heart.offsetWidth;
+  heart.classList.add("pop");
+}
+
+function showTab(name, moveFocus) {
+  document.querySelectorAll(".division-tabs [role=tab]").forEach((tab) => {
+    const active = tab.dataset.tab === name;
+    tab.setAttribute("aria-selected", active ? "true" : "false");
+    tab.tabIndex = active ? 0 : -1;
+    if (active && moveFocus) tab.focus();
+  });
+  document.querySelectorAll(".division-panel").forEach((panel) => {
+    panel.hidden = panel.id !== "panel-" + name;
+  });
+  history.replaceState(null, "", "#" + name);
 }
 
 const requestedSlug = new URLSearchParams(window.location.search).get("slug");
@@ -152,19 +190,77 @@ const division = Object.prototype.hasOwnProperty.call(divisionData, normalizedSl
   ? divisionData[normalizedSlug]
   : null;
 const page = document.getElementById("division-content");
+const myListPage = document.getElementById("my-list-page");
 const notFound = document.getElementById("division-not-found");
 
 if (division) {
-  document.title = `MELTS | ${division.name}`;
+  const look = divisionLook[normalizedSlug];
+  document.title = "MELTS | " + division.name;
+  page.style.setProperty("--div-color", look.color);
   document.getElementById("division-name").textContent = division.name;
+  document.getElementById("division-icon").textContent = look.icon;
   document.getElementById("division-headline").textContent = division.headline;
   document.getElementById("division-summary").textContent = division.summary;
-  division.careers.forEach((career) => {
-    document.getElementById("career-cards").appendChild(
-      createCareerCard(career, normalizedSlug, division.name)
-    );
+  const grid = document.getElementById("career-cards");
+  const careers = careersFor(normalizedSlug);
+  const cards = careers.map((career) => {
+    const card = createCareerCard(career, normalizedSlug);
+    card.dataset.search = (career.title + " " + career.description).toLowerCase();
+    grid.appendChild(card);
+    return card;
   });
+  const search = document.getElementById("career-search");
+  const countLine = document.getElementById("career-count");
+  const noMatch = document.getElementById("career-no-match");
+  const updateCount = () => {
+    const words = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    cards.forEach((card) => {
+      const match = words.every((word) => card.dataset.search.includes(word));
+      card.hidden = !match;
+      if (match) shown += 1;
+    });
+    countLine.textContent = words.length
+      ? "Showing " + shown + " of " + careers.length + " careers"
+      : careers.length + " " + division.name + " careers";
+    noMatch.hidden = shown > 0;
+  };
+  search.addEventListener("input", updateCount);
+  updateCount();
+
+  page.addEventListener("click", (event) => {
+    const heart = event.target.closest(".heart-button");
+    if (heart) {
+      toggleSaved(heart);
+      refreshHearts();
+      return;
+    }
+    const tab = event.target.closest(".division-tabs [role=tab]");
+    if (tab) showTab(tab.dataset.tab, false);
+  });
+
+  const tabs = Array.from(document.querySelectorAll(".division-tabs [role=tab]"));
+  document.querySelector(".division-tabs").addEventListener("keydown", (event) => {
+    const at = tabs.indexOf(document.activeElement);
+    if (at === -1) return;
+    let next = null;
+    if (event.key === "ArrowRight") next = (at + 1) % tabs.length;
+    if (event.key === "ArrowLeft") next = (at - 1 + tabs.length) % tabs.length;
+    if (event.key === "Home") next = 0;
+    if (event.key === "End") next = tabs.length - 1;
+    if (next !== null) { event.preventDefault(); showTab(tabs[next].dataset.tab, true); }
+  });
+
+  const startTab = window.location.hash.slice(1);
+  showTab(tabs.some((tab) => tab.dataset.tab === startTab) ? startTab : "careers", false);
+  refreshHearts();
   page.hidden = false;
-} else {
+} else if (myListPage) {
+  renderMyList();
+  myListPage.addEventListener("click", (event) => {
+    const heart = event.target.closest(".heart-button");
+    if (heart) { toggleSaved(heart); renderMyList(); }
+  });
+} else if (notFound) {
   notFound.hidden = false;
 }

@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="static/styles.css">
   <link rel="stylesheet" href="static/cosmic-theme.css">
   <link rel="stylesheet" href="static/world-3d.css">
+  <link rel="stylesheet" href="static/division-page.css">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem("melts-theme")||"night"}catch(e){}</script>
 </head>
 <body>
@@ -28,6 +29,7 @@
       <a href="impact.html">Impact</a>
       <a href="workshops.html">Workshops</a>
       <a href="quiz.html">Career Quiz</a>
+      <a href="my-list.html" class="nav-my-list"><span aria-hidden="true">&#9829;</span> My List</a>
     </nav>
     <button class="menu-button" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="main-nav">
       <span></span><span></span>
@@ -46,48 +48,52 @@
       <a class="button button-secondary" href="explore.html">Back to Explore</a>
     </section>
 
-    <section class="page-shell narrow-page" id="division-content" hidden>
-      <p class="eyebrow" id="division-name"></p>
-      <h1 id="division-headline"></h1>
-      <p class="page-intro" id="division-summary"></p>
-      <p class="static-page-notice">This is a static snapshot. Career information shows MELTS sample profiles; presentations, activities, photos, and recent updates from the Flask database are not available on GitHub Pages.</p>
-
-      <nav class="department-explore-grid" aria-label="Explore division sections">
-        <a href="#careers">Career Exploration</a>
-        <a href="#presentations">Presentations</a>
-        <a href="#activities">Hands-on Activities</a>
-        <a href="#gallery">Photo Gallery</a>
-      </nav>
-
-      <section id="careers" class="department-content-section">
-        <div class="section-header">
-          <div><p class="eyebrow">career exploration</p><h2>What could you become?</h2></div>
+    <section class="division-page" id="division-content" hidden>
+      <header class="division-hero">
+        <div class="division-hero-text">
+          <p class="division-chip" id="division-name"></p>
+          <h1 id="division-headline"></h1>
+          <p class="division-summary" id="division-summary"></p>
         </div>
-        <div class="card-grid two-col" id="career-cards"></div>
+        <div class="division-hero-icon" id="division-icon" aria-hidden="true"></div>
+      </header>
+
+      <div class="division-tabs" role="tablist" aria-label="Division sections">
+        <button type="button" role="tab" id="tab-careers" aria-controls="panel-careers" data-tab="careers">Careers</button>
+        <button type="button" role="tab" id="tab-presentations" aria-controls="panel-presentations" data-tab="presentations">Presentations</button>
+        <button type="button" role="tab" id="tab-activities" aria-controls="panel-activities" data-tab="activities">Activities</button>
+        <button type="button" role="tab" id="tab-photos" aria-controls="panel-photos" data-tab="photos">Photos</button>
+      </div>
+
+      <section class="division-panel" role="tabpanel" id="panel-careers" aria-labelledby="tab-careers">
+        <h2>What could you become?</h2>
+        <p class="panel-hint">Tap the <span aria-hidden="true">&#9825;</span> heart on a career to save it to <a href="my-list.html">My List</a>.</p>
+        <div class="career-tools">
+          <label class="visually-hidden" for="career-search">Search careers</label>
+          <input class="career-search" id="career-search" type="search" placeholder="Search careers, like nurse or robot" autocomplete="off">
+          <p class="career-count" id="career-count" aria-live="polite"></p>
+        </div>
+        <div class="career-grid" id="career-cards"></div>
+        <p class="coming-soon" id="career-no-match" hidden><span aria-hidden="true">&#128269;</span> No careers match that search. Try a different word.</p>
+        <p class="career-source">Career facts and median pay (May 2025) come from the <a href="https://www.bls.gov/ooh/" target="_blank" rel="noopener">U.S. Bureau of Labor Statistics Occupational Outlook Handbook</a>. Median pay is the middle yearly pay in the U.S.: half of workers earn more and half earn less.</p>
       </section>
 
-      <section id="presentations" class="department-content-section">
-        <div class="section-header">
-          <div><p class="eyebrow">workshops &amp; presentations</p><h2>Learning presentations</h2></div>
-        </div>
-        <p class="static-page-notice">Presentation files are served from the Flask app and are not included in this static copy.</p>
+      <section class="division-panel" role="tabpanel" id="panel-presentations" aria-labelledby="tab-presentations" hidden>
+        <h2>Learning presentations</h2>
+        <p class="coming-soon"><span aria-hidden="true">&#128250;</span> Presentations are coming soon. Check back after our next workshop!</p>
       </section>
 
-      <section id="activities" class="department-content-section">
-        <div class="section-header">
-          <div><p class="eyebrow">hands-on activities</p><h2>Try it yourself</h2></div>
-        </div>
-        <p class="static-page-notice">Activity records are served from the Flask app and are not included in this static copy.</p>
+      <section class="division-panel" role="tabpanel" id="panel-activities" aria-labelledby="tab-activities" hidden>
+        <h2>Try it yourself</h2>
+        <p class="coming-soon"><span aria-hidden="true">&#129514;</span> Hands-on activities are coming soon.</p>
       </section>
 
-      <section id="gallery" class="department-content-section">
-        <div class="section-header">
-          <div><p class="eyebrow">photo gallery</p><h2>Moments from MELTS</h2></div>
-        </div>
-        <p class="static-page-notice">Gallery photos are served from the Flask app and are not included in this static copy.</p>
+      <section class="division-panel" role="tabpanel" id="panel-photos" aria-labelledby="tab-photos" hidden>
+        <h2>Moments from MELTS</h2>
+        <p class="coming-soon"><span aria-hidden="true">&#128248;</span> Photos from our events are coming soon.</p>
       </section>
 
-      <a class="button button-secondary" href="explore.html">Back to Explore</a>
+      <a class="button button-secondary division-back" href="explore.html">&larr; Back to Explore</a>
     </section>
     <noscript><p class="static-page-notice page-shell">Enable JavaScript to view this static division page.</p></noscript>
   </main>
@@ -108,6 +114,7 @@
       <a href="quiz.html">Career Quiz</a>
     </div>
   </footer>
+  <script src="static/melts-careers.js"></script>
   <script src="static/division-page.js"></script>
   <script src="static/app.js"></script>
   <script type="module" src="static/world-3d.js"></script>

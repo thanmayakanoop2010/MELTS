@@ -381,3 +381,28 @@ html .find-yourself-button:active {
 
 /* Centre the welcome-screen destination buttons under the logo. */
 html .destination-nav { margin-inline: auto; }
+
+/* Monthly theme banner (Explore page) */
+html .monthly-theme {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .4em .7em;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 1.6rem;
+  padding: .7em 1.6em;
+  border: 2px solid var(--w-accent-edge);
+  border-radius: 999px;
+  background: var(--w-panel);
+  box-shadow: 0 5px 0 var(--w-edge), 0 10px 24px rgba(0,0,0,.3);
+  color: var(--w-cream);
+  font: 800 clamp(15px, 1.4vw, 19px) "Nunito", sans-serif;
+  text-align: center;
+}
+html .monthly-theme-label { text-transform: uppercase; letter-spacing: .08em; }
+html .monthly-theme-value { color: var(--w-accent); font-style: italic; }
+
+/* My List link in the main menu */
+html .main-nav .nav-my-list > span { color: #ff6b8b; }
