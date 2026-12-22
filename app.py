@@ -1,9 +1,11 @@
+import json
 import os
+import secrets
 from uuid import uuid4
 from datetime import datetime, timezone
 from pathlib import Path
 
-from flask import Flask, abort, flash, redirect, render_template, request, send_from_directory, session, url_for
+from flask import Flask, abort, flash, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from flask_login import LoginManager, UserMixin, current_user, login_required, login_user, logout_user
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import and_, inspect, or_, text
@@ -15,11 +17,18 @@ UPLOAD_FOLDER = APP_ROOT / "uploads"
 JOIN_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLScS8SYhYVrdwISIMxM93oic9aKYSBOKH-wkj5dwxfxQL2CMOw/viewform?usp=sharing"
 
 app = Flask(__name__)
-app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "melts-secret-key")
-app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL", "sqlite:///melts.db")
+# Set SECRET_KEY on the server. Without it a random key is made at start-up,
+# which is safe but logs everyone out whenever the app restarts.
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
+database_url = os.environ.get("DATABASE_URL", "sqlite:///melts.db")
+if database_url.startswith("postgres://"):
+    database_url = "postgresql://" + database_url[len("postgres://"):]
+app.config["SQLALCHEMY_DATABASE_URI"] = database_url
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 app.config["UPLOAD_FOLDER"] = str(UPLOAD_FOLDER)
 app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = os.environ.get("SESSION_COOKIE_SECURE", "").lower() in {"1", "true", "yes"}
 app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024
 
 UPLOAD_FOLDER.mkdir(exist_ok=True)
@@ -246,6 +255,50 @@ class Partnership(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
 
+class FavoriteCareer(db.Model):
+    """A career a logged-in user hearted. career_key is "division-slug:Career title"."""
+    __tablename__ = "favorite_careers"
+    __table_args__ = (db.UniqueConstraint("user_id", "career_key", name="uq_favorite_user_career"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    career_key = db.Column(db.String(220), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+
+class QuizResult(db.Model):
+    """One finished career quiz, saved for a logged-in user."""
+    __tablename__ = "quiz_results"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    level = db.Column(db.String(20), nullable=False)
+    top_division = db.Column(db.String(40), nullable=False)
+    second_division = db.Column(db.String(40), default="")
+    scores_json = db.Column(db.Text, default="{}")
+    careers_json = db.Column(db.Text, default="[]")
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+    @property
+    def scores(self):
+        try:
+            return json.loads(self.scores_json or "{}")
+        except ValueError:
+            return {}
+
+    @property
+    def careers(self):
+        try:
+            return json.loads(self.careers_json or "[]")
+        except ValueError:
+            return []
+
+
+DIVISION_SLUGS = ("medicine", "engineering", "law", "technology", "science")
+DIVISION_NAMES = ("Medicine", "Engineering", "Law", "Technology", "Science")
+QUIZ_LEVELS = {"elementary": "Elementary", "middle": "Middle school", "high": "High school"}
+
+
 ROLE_LABELS = {
     "officer": "MELTS Officer",
     "department_member": "Department Member",
@@ -298,7 +351,44 @@ def inject_globals():
             or (current_user.approved and current_user.role in {"department_member", "social_media_manager"})
         ),
         "current_year": datetime.now(timezone.utc).year,
+        "melts_account": account_config(),
     }
+
+
+def account_config():
+    """Login state handed to static/melts-account.js on every page."""
+    logged_in = current_user.is_authenticated
+    favorites = []
+    if logged_in:
+        favorites = [
+            row.career_key
+            for row in FavoriteCareer.query.filter_by(user_id=current_user.id).order_by(FavoriteCareer.created_at.asc())
+        ]
+    return {
+        "mode": "server",
+        "loggedIn": logged_in,
+        "name": current_user.first_name if logged_in else "",
+        "favorites": favorites,
+        "loginUrl": url_for("login"),
+        "registerUrl": url_for("register"),
+        "dashboardUrl": url_for("dashboard"),
+        "api": {"favorites": url_for("api_favorites"), "quiz": url_for("api_quiz_results")},
+    }
+
+
+def safe_next(target):
+    """Only follow ?next= links that stay on this site."""
+    if target and target.startswith("/") and not target.startswith("//") and "\\" not in target:
+        return target
+    return None
+
+
+def api_login_required():
+    if not current_user.is_authenticated:
+        return jsonify({"error": "login-required"}), 401
+    if not request.is_json:
+        return jsonify({"error": "json-required"}), 400
+    return None
 
 
 @app.route("/")
@@ -433,6 +523,59 @@ def career_quiz():
     return render_template("career_quiz.html")
 
 
+@app.route("/my-list")
+def my_list():
+    return render_template("my_list.html")
+
+
+@app.route("/api/favorites", methods=["POST"])
+def api_favorites():
+    problem = api_login_required()
+    if problem:
+        return problem
+    data = request.get_json(silent=True) or {}
+    key = str(data.get("career", "")).strip()
+    slug, _, title = key.partition(":")
+    if slug not in DIVISION_SLUGS or not title or len(key) > 220:
+        return jsonify({"error": "bad-career"}), 400
+    existing = FavoriteCareer.query.filter_by(user_id=current_user.id, career_key=key).first()
+    if data.get("saved") and not existing:
+        db.session.add(FavoriteCareer(user_id=current_user.id, career_key=key))
+    elif not data.get("saved") and existing:
+        db.session.delete(existing)
+    db.session.commit()
+    count = FavoriteCareer.query.filter_by(user_id=current_user.id).count()
+    return jsonify({"saved": bool(data.get("saved")), "count": count})
+
+
+@app.route("/api/quiz-results", methods=["POST"])
+def api_quiz_results():
+    problem = api_login_required()
+    if problem:
+        return problem
+    data = request.get_json(silent=True) or {}
+    level = str(data.get("level", ""))
+    top = str(data.get("top", ""))
+    second = str(data.get("second", ""))
+    if level not in QUIZ_LEVELS or top not in DIVISION_NAMES or (second and second not in DIVISION_NAMES):
+        return jsonify({"error": "bad-result"}), 400
+    raw_scores = data.get("scores") if isinstance(data.get("scores"), dict) else {}
+    scores = {name: int(raw_scores.get(name, 0)) for name in DIVISION_NAMES if isinstance(raw_scores.get(name, 0), (int, float))}
+    raw_careers = data.get("careers") if isinstance(data.get("careers"), list) else []
+    careers = [str(item)[:120] for item in raw_careers[:8]]
+    result = QuizResult(
+        user_id=current_user.id,
+        level=level,
+        top_division=top,
+        second_division=second,
+        scores_json=json.dumps(scores),
+        careers_json=json.dumps(careers),
+    )
+    db.session.add(result)
+    db.session.commit()
+    return jsonify({"saved": True, "id": result.id})
+
+
 @app.route("/partnerships")
 def partnerships():
     content = SiteContent.query.filter_by(key="partnerships").first()
@@ -553,6 +696,8 @@ def register():
         requested_role = request.form.get("requested_role", "student").strip().lower()
         department = request.form.get("department", "").strip()
         reason = request.form.get("reason", "").strip()
+        if requested_role not in ROLE_LABELS or requested_role == "pending":
+            requested_role = "student"
 
         if not first_name or not last_name or not email or not password:
             flash("Please complete all required fields.", "error")
@@ -572,13 +717,21 @@ def register():
             reason=reason,
             approved=False,
         )
+        if requested_role == "student":
+            # Students can start saving careers right away; other roles still need an officer.
+            user.role = "student"
+            user.approved = True
         user.set_password(password)
         db.session.add(user)
         db.session.commit()
+        if user.approved:
+            login_user(user)
+            flash(f"Welcome to MELTS, {user.first_name}! You can now save careers and quiz results.", "success")
+            return redirect(safe_next(request.form.get("next")) or url_for("dashboard"))
         flash("Your application has been submitted and is pending approval.", "success")
         return redirect(url_for("login"))
 
-    return render_template("register.html")
+    return render_template("register.html", next=safe_next(request.args.get("next")) or "")
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -590,7 +743,7 @@ def login():
 
         if not user or not user.check_password(password):
             flash("Invalid email or password.", "error")
-            return redirect(url_for("login"))
+            return redirect(url_for("login", next=safe_next(request.form.get("next"))))
 
         if not user.approved:
             flash("Your account is still pending officer approval.", "error")
@@ -598,9 +751,9 @@ def login():
 
         login_user(user)
         flash("Welcome back, MELTS member.", "success")
-        return redirect(url_for("dashboard"))
+        return redirect(safe_next(request.form.get("next")) or url_for("dashboard"))
 
-    return render_template("login.html")
+    return render_template("login.html", next=safe_next(request.args.get("next")) or "")
 
 
 @app.route("/logout")
@@ -624,7 +777,19 @@ def dashboard():
         return redirect(url_for("content_dashboard"))
 
     if current_user.role == "student":
-        return render_template("student_dashboard.html", user=current_user)
+        favorites = FavoriteCareer.query.filter_by(user_id=current_user.id).order_by(FavoriteCareer.created_at.desc()).all()
+        saved_careers = []
+        for favorite in favorites:
+            slug, _, title = favorite.career_key.partition(":")
+            saved_careers.append({"slug": slug, "division": slug.title(), "title": title})
+        quiz_results = QuizResult.query.filter_by(user_id=current_user.id).order_by(QuizResult.created_at.desc()).limit(5).all()
+        return render_template(
+            "student_dashboard.html",
+            user=current_user,
+            saved_careers=saved_careers,
+            quiz_results=quiz_results,
+            quiz_levels=QUIZ_LEVELS,
+        )
 
     if current_user.role == "parent":
         return render_template("parent_dashboard.html", user=current_user)
@@ -1258,8 +1423,11 @@ def not_found(error):
 
 
 def seed_admin_user():
-    officer_email = os.environ.get("MELTS_OFFICER_EMAIL", "thanmayakanoop2010@gmail.com")
-    officer_password = os.environ.get("MELTS_OFFICER_PASSWORD", "Thunnu27)*")
+    # The first officer account comes only from server settings, never from the code.
+    officer_email = os.environ.get("MELTS_OFFICER_EMAIL", "").strip().lower()
+    officer_password = os.environ.get("MELTS_OFFICER_PASSWORD", "")
+    if not officer_email or not officer_password:
+        return
 
     existing = User.query.filter_by(email=officer_email).first()
     if existing:

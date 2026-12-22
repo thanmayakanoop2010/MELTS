@@ -11,7 +11,11 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='cosmic-theme.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='world-3d.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='melts-account.css') }}">
+  {% block head %}{% endblock %}
   <script>try{document.documentElement.dataset.theme=localStorage.getItem("melts-theme")||"night"}catch(e){}</script>
+  <script>window.MELTS_ACCOUNT = {{ melts_account|tojson }};</script>
+  <script src="{{ url_for('static', filename='melts-account.js') }}"></script>
 </head>
 <body class="{% block body_class %}{% endblock %}">
   <header class="site-header">
@@ -28,6 +32,7 @@
       <a href="{{ url_for('impact') }}">Impact</a>
       <a href="{{ url_for('workshops') }}">Workshops</a>
       <a href="{{ url_for('career_quiz') }}">Career Quiz</a>
+      <a href="{{ url_for('my_list') }}" class="nav-my-list"><span aria-hidden="true">&#9829;</span> My List</a>
     </nav>
     <button class="menu-button" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="main-nav">
       <span></span><span></span>
@@ -75,6 +80,7 @@
       <a href="{{ url_for('events') }}">Events</a>
     </div>
   </footer>
+  {% block scripts %}{% endblock %}
   <script src="{{ url_for('static', filename='app.js') }}"></script>
   <script type="module" src="{{ url_for('static', filename='world-3d.js') }}"></script>
 </body>

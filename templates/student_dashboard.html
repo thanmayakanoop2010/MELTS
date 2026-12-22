@@ -11,23 +11,43 @@
 
   <div class="stats-row">
     <div class="stat-card"><span>Welcome</span><strong>{{ user.first_name }}</strong></div>
-    <div class="stat-card"><span>Access level</span><strong>Student</strong></div>
-    <div class="stat-card"><span>Department</span><strong>{{ user.department or 'General' }}</strong></div>
+    <div class="stat-card"><span>Saved careers</span><strong>{{ saved_careers|length }}</strong></div>
+    <div class="stat-card"><span>Quizzes taken</span><strong>{{ quiz_results|length }}</strong></div>
   </div>
 
   <div class="info-blocks">
     <section class="panel-card">
-      <h2>Student resources</h2>
-      <ul class="list-group">
-        <li>Workshop announcements</li>
-        <li>Educational resource updates</li>
-        <li>Relevant event notifications</li>
-        <li>Department-specific announcements</li>
-      </ul>
+      <h2>&#9829; My saved careers</h2>
+      {% if saved_careers %}
+        <ul class="list-group">
+          {% for career in saved_careers[:8] %}
+            <li><strong>{{ career.title }}</strong> &middot; <a href="{{ url_for('division_detail', slug=career.slug) }}">{{ career.division }}</a></li>
+          {% endfor %}
+        </ul>
+        <a class="button button-secondary" href="{{ url_for('my_list') }}">See all in My List</a>
+      {% else %}
+        <p>You haven&rsquo;t saved any careers yet. Visit a division and tap the heart on careers you like.</p>
+        <a class="button button-secondary" href="{{ url_for('divisions') }}">Explore divisions</a>
+      {% endif %}
     </section>
+
     <section class="panel-card">
-      <h2>Upcoming opportunities</h2>
-      <p>Students can view upcoming workshops and community events intended for learners and participants.</p>
+      <h2>&#10024; My quiz results</h2>
+      {% if quiz_results %}
+        <ul class="list-group">
+          {% for result in quiz_results %}
+            <li>
+              <strong>{{ result.top_division }}</strong>{% if result.second_division %} + {{ result.second_division }}{% endif %}
+              <small>&middot; {{ quiz_levels.get(result.level, result.level) }} quiz &middot; {{ result.created_at.strftime('%b %d, %Y') }}</small>
+              {% if result.careers %}<br><small>Career matches: {{ result.careers|join(', ') }}</small>{% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+        <a class="button button-secondary" href="{{ url_for('career_quiz') }}">Take the quiz again</a>
+      {% else %}
+        <p>Take the career quiz to find out which MELTS field fits you. Your results will be saved here.</p>
+        <a class="button button-primary" href="{{ url_for('career_quiz') }}">Take the quiz</a>
+      {% endif %}
     </section>
   </div>
 </section>

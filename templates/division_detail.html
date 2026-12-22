@@ -1,81 +1,101 @@
 {% extends 'base.html' %}
 {% block title %}MELTS | {{ division.name }}{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='division-page.css') }}">
+{% endblock %}
 {% block content %}
-<section class="page-shell narrow-page">
-  <p class="eyebrow">{{ division.name }}</p>
-  <h1>{{ division.headline or division.name }}</h1>
-  <p class="page-intro">{{ division.summary or division.description }}</p>
-  <div class="editor-body">{{ division.description|replace('\n', '<br>')|safe }}</div>
+<section class="division-page" id="division-content" data-slug="{{ division.slug }}">
+  <header class="division-hero">
+    <div class="division-hero-text">
+      <p class="division-chip" id="division-name">{{ division.name }}</p>
+      <h1 id="division-headline">{{ division.headline or division.name }}</h1>
+      <p class="division-summary" id="division-summary">{{ division.summary or division.description }}</p>
+    </div>
+    <div class="division-hero-icon" id="division-icon" aria-hidden="true"></div>
+  </header>
 
-  <div class="department-explore-grid">
-    <a href="#careers">Career Exploration</a>
-    <a href="#presentations">Presentations</a>
-    <a href="#activities">Hands-on Activities</a>
-    <a href="#gallery">Photo Gallery</a>
+  <div class="division-tabs" role="tablist" aria-label="Division sections">
+    <button type="button" role="tab" id="tab-careers" aria-controls="panel-careers" data-tab="careers">Careers</button>
+    <button type="button" role="tab" id="tab-presentations" aria-controls="panel-presentations" data-tab="presentations">Presentations</button>
+    <button type="button" role="tab" id="tab-activities" aria-controls="panel-activities" data-tab="activities">Activities</button>
+    <button type="button" role="tab" id="tab-photos" aria-controls="panel-photos" data-tab="photos">Photos</button>
   </div>
 
-  <section id="careers" class="department-content-section">
-    <div class="section-header"><div><p class="eyebrow">Career exploration</p><h2>What could you become?</h2></div></div>
-    <div class="card-grid three-up">
-      {% for career in careers %}
-        <article class="info-card career-card">
-          <span class="badge badge-{{ division.slug }}">{{ division.name }}</span>
-          <h3>{{ career.title }}</h3>
-          <p>{{ career.description }}</p>
-          <a class="text-link" href="{{ url_for('career_detail', career_id=career.id) }}">Explore career <span>→</span></a>
-        </article>
+  <section class="division-panel" role="tabpanel" id="panel-careers" aria-labelledby="tab-careers">
+    <h2>What could you become?</h2>
+    <p class="panel-hint">
+      {% if current_user.is_authenticated %}
+        Tap the <span aria-hidden="true">&#9825;</span> heart on a career to save it to <a href="{{ url_for('my_list') }}">My List</a>.
       {% else %}
-        <p>Career profiles are being prepared.</p>
-      {% endfor %}
+        <a href="{{ url_for('login', next=request.full_path.rstrip('?')) }}">Log in</a> to heart careers and save them to My List.
+      {% endif %}
+    </p>
+    <div class="career-tools">
+      <label class="visually-hidden" for="career-search">Search careers</label>
+      <input class="career-search" id="career-search" type="search" placeholder="Search careers, like nurse or robot" autocomplete="off">
+      <p class="career-count" id="career-count" aria-live="polite"></p>
     </div>
+    <div class="career-grid" id="career-cards"></div>
+    <p class="coming-soon" id="career-no-match" hidden><span aria-hidden="true">&#128269;</span> No careers match that search. Try a different word.</p>
+    <p class="career-source">Career facts and median pay (May 2025) come from the <a href="https://www.bls.gov/ooh/" target="_blank" rel="noopener">U.S. Bureau of Labor Statistics Occupational Outlook Handbook</a>. Median pay is the middle yearly pay in the U.S.: half of workers earn more and half earn less.</p>
   </section>
 
-  <section id="presentations" class="department-content-section">
-    <div class="section-header"><div><p class="eyebrow">Workshops & presentations</p><h2>Learning presentations</h2></div></div>
-    <div class="card-grid three-up">
-      {% for presentation in presentations %}
-        <article class="info-card">
-          {% if presentation.image_url %}<img class="post-image" src="{{ presentation.image_url }}" alt="Cover for {{ presentation.title }}">{% endif %}
-          <h3>{{ presentation.title }}</h3>
-          <p>{{ presentation.description }}</p>
-          {% if presentation.file_url %}<a class="button button-secondary" href="{{ presentation.file_url }}" target="_blank" rel="noopener">View presentation</a>{% endif %}
-        </article>
-      {% else %}
-        <p>No presentations published yet.</p>
-      {% endfor %}
-    </div>
+  <section class="division-panel" role="tabpanel" id="panel-presentations" aria-labelledby="tab-presentations" hidden>
+    <h2>Learning presentations</h2>
+    {% if presentations %}
+      <div class="card-grid three-up">
+        {% for presentation in presentations %}
+          <article class="info-card">
+            {% if presentation.image_url %}<img class="post-image" src="{{ presentation.image_url }}" alt="Cover for {{ presentation.title }}">{% endif %}
+            <h3>{{ presentation.title }}</h3>
+            <p>{{ presentation.description }}</p>
+            {% if presentation.file_url %}<a class="button button-secondary" href="{{ presentation.file_url }}" target="_blank" rel="noopener">View presentation</a>{% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="coming-soon"><span aria-hidden="true">&#128250;</span> Presentations are coming soon. Check back after our next workshop!</p>
+    {% endif %}
   </section>
 
-  <section id="activities" class="department-content-section">
-    <div class="section-header"><div><p class="eyebrow">Hands-on activities</p><h2>Try it yourself</h2></div></div>
-    <div class="card-grid three-up">
-      {% for activity in activities %}
-        <article class="info-card">
-          {% if activity.image_url %}<img class="post-image" src="{{ activity.image_url }}" alt="Illustration for {{ activity.title }}">{% endif %}
-          <h3>{{ activity.title }}</h3>
-          <p>{{ activity.description }}</p>
-          {% if activity.learning_objective %}<p><strong>Learning goal:</strong> {{ activity.learning_objective }}</p>{% endif %}
-          {% if activity.materials %}<p><strong>Materials:</strong> {{ activity.materials }}</p>{% endif %}
-          {% if activity.instructions %}<p><strong>Steps:</strong> {{ activity.instructions }}</p>{% endif %}
-        </article>
-      {% else %}
-        <p>No activities published yet.</p>
-      {% endfor %}
-    </div>
+  <section class="division-panel" role="tabpanel" id="panel-activities" aria-labelledby="tab-activities" hidden>
+    <h2>Try it yourself</h2>
+    {% if activities %}
+      <div class="card-grid three-up">
+        {% for activity in activities %}
+          <article class="info-card">
+            {% if activity.image_url %}<img class="post-image" src="{{ activity.image_url }}" alt="Illustration for {{ activity.title }}">{% endif %}
+            <h3>{{ activity.title }}</h3>
+            <p>{{ activity.description }}</p>
+            {% if activity.learning_objective %}<p><strong>Learning goal:</strong> {{ activity.learning_objective }}</p>{% endif %}
+            {% if activity.materials %}<p><strong>Materials:</strong> {{ activity.materials }}</p>{% endif %}
+            {% if activity.instructions %}<p><strong>Steps:</strong> {{ activity.instructions }}</p>{% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="coming-soon"><span aria-hidden="true">&#129514;</span> Hands-on activities are coming soon.</p>
+    {% endif %}
   </section>
 
-  <section id="gallery" class="department-content-section">
-    <div class="section-header"><div><p class="eyebrow">Photo gallery</p><h2>Moments from MELTS</h2></div></div>
-    <div class="gallery-grid">
-      {% for photo in gallery %}
-        <button class="gallery-item" type="button" data-full-image="{{ photo.image_url }}" aria-label="Open {{ photo.title or 'gallery photo' }}">
-          <img src="{{ photo.image_url }}" alt="{{ photo.title or ('MELTS ' ~ division.name ~ ' workshop') }}">
-        </button>
-      {% else %}
-        <p>No photos published yet.</p>
-      {% endfor %}
-    </div>
+  <section class="division-panel" role="tabpanel" id="panel-photos" aria-labelledby="tab-photos" hidden>
+    <h2>Moments from MELTS</h2>
+    {% if gallery %}
+      <div class="gallery-grid">
+        {% for photo in gallery %}
+          <button class="gallery-item" type="button" data-full-image="{{ photo.image_url }}" aria-label="Open {{ photo.title or 'gallery photo' }}">
+            <img src="{{ photo.image_url }}" alt="{{ photo.title or ('MELTS ' ~ division.name ~ ' workshop') }}">
+          </button>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="coming-soon"><span aria-hidden="true">&#128248;</span> Photos from our events are coming soon.</p>
+    {% endif %}
   </section>
+
+  {% if division.description and division.description != division.summary %}
+    <div class="editor-body division-extra">{{ division.description|replace('\n', '<br>')|safe }}</div>
+  {% endif %}
 
   {% if current_user.is_authenticated and current_user.role == 'officer' %}
     <div class="admin-link-wrap">
@@ -84,7 +104,7 @@
     </div>
   {% endif %}
 
-  {% if posts or (current_user.is_authenticated and current_user.role == 'officer') %}
+  {% if posts %}
     <div class="section-header" style="margin-top: 2rem;">
       <h2>Recent updates</h2>
     </div>
@@ -99,5 +119,11 @@
       {% endfor %}
     </div>
   {% endif %}
+
+  <a class="button button-secondary division-back" href="{{ url_for('divisions') }}">&larr; Back to Explore</a>
 </section>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='melts-careers.js') }}"></script>
+  <script src="{{ url_for('static', filename='division-page.js') }}"></script>
 {% endblock %}

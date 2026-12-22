@@ -41,6 +41,21 @@ MELTS/
 
 GitHub Pages serves static files only. It displays the welcome screen and marketing content but cannot run the database-backed Flask routes. To use registration, profiles, admin tools, and other Flask features, run `app.py` on a Python-capable web host.
 
+## Host the Flask App (accounts, saved careers, quiz results)
+
+`render.yaml` sets up the Flask app and a PostgreSQL database on [Render](https://render.com): New > Blueprint > choose this repo.
+
+Settings the app reads:
+
+| Setting | What it does |
+|---|---|
+| `SECRET_KEY` | Signs login cookies. Render generates one. |
+| `DATABASE_URL` | Database address. Render fills it in from `melts-db`. |
+| `MELTS_OFFICER_EMAIL`, `MELTS_OFFICER_PASSWORD` | Creates the first officer account. Never put these in the code. |
+| `SESSION_COOKIE_SECURE` | `true` on the live HTTPS site. |
+
+Students who register are logged in right away and can heart careers and save quiz results. Other account types wait for an officer to approve them.
+
 ## Run Locally
 
 ```powershell

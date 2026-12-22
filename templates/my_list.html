@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}MELTS | My List{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='division-page.css') }}">
+{% endblock %}
+{% block content %}
+<section class="division-page" id="my-list-page">
+  <header class="division-hero my-list-hero">
+    <div class="division-hero-text">
+      <p class="division-chip">My List</p>
+      <h1>{% if current_user.is_authenticated %}{{ current_user.first_name }}&rsquo;s careers to explore{% else %}Careers I want to explore{% endif %}</h1>
+      <p class="division-summary">Tap the heart on any career in a division to save it here. Your list is saved in your MELTS account.</p>
+    </div>
+    <div class="division-hero-icon" aria-hidden="true">&#128150;</div>
+  </header>
+  <div class="coming-soon my-list-login" id="my-list-login" hidden>
+    <span aria-hidden="true">&#128274;</span> Log in to see the careers you saved.
+    <div class="my-list-links">
+      <a class="button button-primary" href="{{ url_for('login', next=url_for('my_list')) }}">Log in</a>
+      <a class="button button-secondary" href="{{ url_for('register', next=url_for('my_list')) }}">Sign up</a>
+    </div>
+  </div>
+  <p class="panel-hint my-list-total" id="my-list-total" aria-live="polite"></p>
+  <div class="career-grid" id="my-list-cards"></div>
+  <div class="coming-soon" id="my-list-empty" hidden>
+    <span aria-hidden="true">&#9825;</span> Nothing saved yet. Visit a division and tap the heart on a career you like.
+    <div class="my-list-links">
+      {% for slug, name in [('medicine','Medicine'),('engineering','Engineering'),('law','Law'),('technology','Technology'),('science','Science')] %}
+        <a class="button button-secondary" href="{{ url_for('division_detail', slug=slug) }}">{{ name }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  <p class="career-source">Career facts and median pay (May 2025) come from the <a href="https://www.bls.gov/ooh/" target="_blank" rel="noopener">U.S. Bureau of Labor Statistics Occupational Outlook Handbook</a>.</p>
+</section>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='melts-careers.js') }}"></script>
+  <script src="{{ url_for('static', filename='division-page.js') }}"></script>
+{% endblock %}

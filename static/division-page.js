@@ -34,21 +34,6 @@ const divisionLook = {
   science: { color: "#4aab3c", icon: "\u{1F52C}" }
 };
 
-const LIST_KEY = "melts-my-list";
-
-function readList() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(LIST_KEY) || "[]");
-    return Array.isArray(saved) ? saved : [];
-  } catch (error) {
-    return [];
-  }
-}
-
-function writeList(list) {
-  try { localStorage.setItem(LIST_KEY, JSON.stringify(list)); } catch (error) { /* private mode */ }
-}
-
 const BLS_BASE = "https://www.bls.gov/ooh/";
 const payFormat = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 
@@ -138,12 +123,13 @@ function findCareer(id) {
 }
 
 function refreshHearts() {
-  const list = readList();
   document.querySelectorAll(".heart-button").forEach((button) => {
-    const saved = list.includes(button.dataset.careerId);
+    const saved = window.MeltsAccount.isFavorite(button.dataset.careerId);
     const title = button.dataset.careerTitle;
     button.setAttribute("aria-pressed", saved ? "true" : "false");
-    button.setAttribute("aria-label", (saved ? "Remove " : "Save ") + title + (saved ? " from" : " to") + " My List");
+    button.setAttribute("aria-label", saved
+      ? "Remove " + title + " from My List"
+      : "Save " + title + " to My List" + (window.MeltsAccount.isLoggedIn() ? "" : " (log in first)"));
     button.firstChild.textContent = saved ? "\u2665" : "\u2661";
   });
 }
@@ -151,7 +137,14 @@ function refreshHearts() {
 function renderMyList() {
   const holder = document.getElementById("my-list-cards");
   holder.replaceChildren();
-  const found = readList().map(findCareer).filter(Boolean);
+  const loggedIn = window.MeltsAccount.isLoggedIn();
+  document.getElementById("my-list-login").hidden = loggedIn;
+  if (!loggedIn) {
+    document.getElementById("my-list-empty").hidden = true;
+    document.getElementById("my-list-total").textContent = "";
+    return;
+  }
+  const found = window.MeltsAccount.getFavorites().map(findCareer).filter(Boolean);
   found.forEach(({ slug, career }) => holder.appendChild(createCareerCard(career, slug)));
   document.getElementById("my-list-empty").hidden = found.length > 0;
   document.getElementById("my-list-total").textContent = found.length
@@ -160,15 +153,24 @@ function renderMyList() {
   refreshHearts();
 }
 
-function toggleSaved(heart) {
-  const id = heart.dataset.careerId;
-  const list = readList();
-  const at = list.indexOf(id);
-  if (at === -1) list.push(id); else list.splice(at, 1);
-  writeList(list);
-  heart.classList.remove("pop");
-  void heart.offsetWidth;
-  heart.classList.add("pop");
+// Save or unsave through the account. Logged-out visitors get the login pop-up instead.
+async function toggleSaved(heart, after) {
+  if (heart.dataset.busy) return;
+  heart.dataset.busy = "1";
+  try {
+    const promise = window.MeltsAccount.toggleFavorite(heart.dataset.careerId);
+    refreshHearts();
+    heart.classList.remove("pop");
+    void heart.offsetWidth;
+    heart.classList.add("pop");
+    await promise;
+  } catch (error) {
+    if (error.message === "request-failed") window.alert("Sorry, that didn’t save. Please try again.");
+  } finally {
+    delete heart.dataset.busy;
+    refreshHearts();
+    if (after) after();
+  }
 }
 
 function showTab(name, moveFocus) {
@@ -184,12 +186,12 @@ function showTab(name, moveFocus) {
   history.replaceState(null, "", "#" + name);
 }
 
-const requestedSlug = new URLSearchParams(window.location.search).get("slug");
+const page = document.getElementById("division-content");
+const requestedSlug = (page && page.dataset.slug) || new URLSearchParams(window.location.search).get("slug");
 const normalizedSlug = requestedSlug ? requestedSlug.toLowerCase() : "";
 const division = Object.prototype.hasOwnProperty.call(divisionData, normalizedSlug)
   ? divisionData[normalizedSlug]
   : null;
-const page = document.getElementById("division-content");
 const myListPage = document.getElementById("my-list-page");
 const notFound = document.getElementById("division-not-found");
 
@@ -197,10 +199,15 @@ if (division) {
   const look = divisionLook[normalizedSlug];
   document.title = "MELTS | " + division.name;
   page.style.setProperty("--div-color", look.color);
-  document.getElementById("division-name").textContent = division.name;
   document.getElementById("division-icon").textContent = look.icon;
-  document.getElementById("division-headline").textContent = division.headline;
-  document.getElementById("division-summary").textContent = division.summary;
+  // The Flask app fills these from the database; the static copy fills them here.
+  const fill = (elementId, value) => {
+    const element = document.getElementById(elementId);
+    if (element && !element.textContent.trim()) element.textContent = value;
+  };
+  fill("division-name", division.name);
+  fill("division-headline", division.headline);
+  fill("division-summary", division.summary);
   const grid = document.getElementById("career-cards");
   const careers = careersFor(normalizedSlug);
   const cards = careers.map((career) => {
@@ -232,7 +239,6 @@ if (division) {
     const heart = event.target.closest(".heart-button");
     if (heart) {
       toggleSaved(heart);
-      refreshHearts();
       return;
     }
     const tab = event.target.closest(".division-tabs [role=tab]");
@@ -259,7 +265,7 @@ if (division) {
   renderMyList();
   myListPage.addEventListener("click", (event) => {
     const heart = event.target.closest(".heart-button");
-    if (heart) { toggleSaved(heart); renderMyList(); }
+    if (heart) toggleSaved(heart, renderMyList);
   });
 } else if (notFound) {
   notFound.hidden = false;

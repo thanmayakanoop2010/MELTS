@@ -1,0 +1,50 @@
+/* ---------- Login pop-up (melts-account.js) ---------- */
+.melts-login-dialog {
+  width: min(440px, calc(100% - 2rem));
+  padding: 0;
+  border: 0;
+  border-radius: 26px;
+  background: transparent;
+  color: var(--w-cream);
+}
+.melts-login-dialog::backdrop { background: rgba(8, 4, 20, .72); backdrop-filter: blur(4px); }
+.melts-login-card {
+  padding: 2rem 1.8rem 1.4rem;
+  border: 2px solid var(--w-accent-edge);
+  border-radius: 26px;
+  background: var(--w-panel-solid);
+  box-shadow: 0 6px 0 var(--w-edge), 0 30px 60px rgba(0, 0, 0, .5);
+  text-align: center;
+}
+.melts-login-icon {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 1rem;
+  border-radius: 50%;
+  background: #ff6b8b;
+  color: #fff;
+  font-size: 2.2rem;
+}
+.melts-login-card h2 {
+  margin: 0 0 .5rem;
+  color: var(--w-cream);
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.7rem;
+}
+.melts-login-text { margin: 0 0 1.4rem; color: var(--w-soft); line-height: 1.55; }
+.melts-login-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .7rem; }
+.melts-login-skip {
+  margin-top: 1rem;
+  padding: .4rem .8rem;
+  border: 0;
+  background: none;
+  color: var(--w-soft);
+  font: 700 .95rem "Nunito", sans-serif;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.melts-login-skip:hover { color: var(--w-cream); }
+.melts-login-dialog :focus-visible { outline: 3px solid var(--w-cream); outline-offset: 3px; }

@@ -397,6 +397,48 @@
     app.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   };
 
+  /* ---------- Accounts: saving results ---------- */
+  const account = window.MeltsAccount || null;
+  const loggedIn = () => Boolean(account && account.isLoggedIn());
+  const PENDING_KEY = "melts-pending-quiz";
+  const ASKED_KEY = "melts-quiz-login-asked";
+  let savedNotice = "";
+
+  function stashPending(result) {
+    try { sessionStorage.setItem(PENDING_KEY, JSON.stringify(result)); } catch (error) { /* ignore */ }
+  }
+  function takePending() {
+    try {
+      const raw = sessionStorage.getItem(PENDING_KEY);
+      sessionStorage.removeItem(PENDING_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (error) { return null; }
+  }
+
+  function askToLogIn() {
+    if (!account || loggedIn()) return;
+    try {
+      if (sessionStorage.getItem(ASKED_KEY)) return;
+      sessionStorage.setItem(ASKED_KEY, "1");
+    } catch (error) { /* ignore */ }
+    account.showLoginPrompt({
+      icon: "\u{1F4BE}",
+      title: "Want to save your results?",
+      text: "Log in or sign up to keep your quiz results and career matches in your MELTS account.",
+      skip: "Keep going without saving"
+    });
+  }
+
+  async function saveResult(result, statusEl) {
+    if (!loggedIn()) return;
+    try {
+      await account.saveQuizResult(result);
+      if (statusEl) statusEl.innerHTML = "\u2705 Saved to your account. You can see it on your <a href=\"" + (window.MELTS_ACCOUNT && window.MELTS_ACCOUNT.dashboardUrl || "#") + "\">dashboard</a>.";
+    } catch (error) {
+      if (statusEl) statusEl.textContent = "Sorry, your results could not be saved right now.";
+    }
+  }
+
   /* ---------- Screens ---------- */
   function showStart() {
     level = null;
@@ -415,13 +457,22 @@
               <span class="level-count">${lv.questions.length} questions</span>
             </button>`).join('')}
         </div>
-        <p class="quiz-privacy">🔒 We don't ask for your name, and your answers are never saved or sent anywhere.</p>
+        <p class="quiz-privacy">🔒 We don't ask for your name. Your results are only saved if you are logged in.</p>
       </div>`);
+    if (savedNotice) {
+      const notice = document.createElement("p");
+      notice.className = "quiz-saved-notice";
+      notice.setAttribute("role", "status");
+      notice.textContent = savedNotice;
+      app.querySelector(".quiz-start").prepend(notice);
+      savedNotice = "";
+    }
     app.querySelectorAll('[data-level]').forEach((button) => button.addEventListener('click', () => {
       level = button.dataset.level;
       answers = new Array(LEVELS[level].questions.length).fill(null);
       index = 0;
       showQuestion();
+      askToLogIn();
     }));
   }
 
@@ -611,17 +662,53 @@
           <p class="quiz-note">🌟 These are ideas to explore, not limits. Lots of people mix several fields, and your interests can grow and change. Every MELTS field is open to you!</p>
         </div>
 
+        <p class="quiz-save-status" data-save-status role="status">${loggedIn()
+          ? "Saving your results\u2026"
+          : "\u{1F4BE} Want to keep these results? <button type=\"button\" class=\"quiz-save-login\" data-save-login>Log in to save them</button>"}</p>
+
         <div class="quiz-nav quiz-nav-center">
           <button type="button" class="button button-secondary" data-review>Review my answers</button>
           <button type="button" class="button button-secondary" data-restart>Take it again</button>
           <button type="button" class="button button-primary" data-change>Try another grade level</button>
         </div>
       </div>`);
+    const result = {
+      level,
+      top: T.name,
+      second: S2.name,
+      scores: Object.fromEntries(ORDER.map((d) => [DEPTS[d].name, totals[d]])),
+      careers: careers.map((c) => c.n)
+    };
+    const statusEl = app.querySelector("[data-save-status]");
+    if (loggedIn()) {
+      saveResult(result, statusEl);
+    } else {
+      stashPending(result);
+      const loginButton = app.querySelector("[data-save-login]");
+      if (loginButton) loginButton.addEventListener("click", () => account && account.showLoginPrompt({
+        icon: "\u{1F4BE}",
+        title: "Save your quiz results",
+        text: "Log in or sign up and we\u2019ll save these results to your MELTS account.",
+        skip: "Not now"
+      }));
+    }
     app.querySelector('[data-review]').addEventListener('click', showReview);
     app.querySelector('[data-restart]').addEventListener('click', () => {
       answers = new Array(lv.questions.length).fill(null); index = 0; showQuestion();
     });
     app.querySelector('[data-change]').addEventListener('click', showStart);
+  }
+
+  // Came back after logging in with results waiting? Save them now.
+  const pending = takePending();
+  if (pending && loggedIn()) {
+    account.saveQuizResult(pending).then(() => {
+      const notice = app.querySelector(".quiz-saved-notice");
+      if (notice) notice.textContent = "\u2705 Your last quiz results (" + pending.top + ") were saved to your account.";
+    }).catch(() => {});
+    savedNotice = "Saving your last quiz results\u2026";
+  } else if (pending) {
+    stashPending(pending);
   }
 
   showStart();

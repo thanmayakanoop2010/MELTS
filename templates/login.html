@@ -10,6 +10,7 @@
       <small>Access is securely determined by your approved account role.</small>
     </div>
     <form method="post">
+      <input type="hidden" name="next" value="{{ next }}">
       <label for="email">Email</label>
       <input type="email" id="email" name="email" required>
 
@@ -18,7 +19,7 @@
 
       <button class="button button-primary full-width" type="submit">Login</button>
     </form>
-    <p class="auth-link">Need an account? <a href="{{ url_for('register') }}">Register here</a></p>
+    <p class="auth-link">Need an account? <a href="{{ url_for('register', next=next or None) }}">Register here</a></p>
   </div>
 </section>
 {% endblock %}

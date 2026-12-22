@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="static/cosmic-theme.css">
   <link rel="stylesheet" href="static/world-3d.css">
   <link rel="stylesheet" href="static/division-page.css">
+  <link rel="stylesheet" href="static/melts-account.css">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem("melts-theme")||"night"}catch(e){}</script>
 </head>
 <body>
@@ -44,10 +45,17 @@
         <div class="division-hero-text">
           <p class="division-chip">My List</p>
           <h1>Careers I want to explore</h1>
-          <p class="division-summary">Tap the heart on any career in a division to save it here. Your list stays saved on this device.</p>
+          <p class="division-summary">Log in, then tap the heart on any career in a division to save it here.</p>
         </div>
         <div class="division-hero-icon" aria-hidden="true">&#128150;</div>
       </header>
+      <div class="coming-soon my-list-login" id="my-list-login" hidden>
+        <span aria-hidden="true">&#128274;</span> Log in to see the careers you saved.
+        <div class="my-list-links">
+          <a class="button button-primary" href="account.html#login">Log in</a>
+          <a class="button button-secondary" href="account.html#register">Sign up</a>
+        </div>
+      </div>
       <p class="panel-hint my-list-total" id="my-list-total" aria-live="polite"></p>
       <div class="career-grid" id="my-list-cards"></div>
       <p class="career-source">Career facts and median pay (May 2025) come from the <a href="https://www.bls.gov/ooh/" target="_blank" rel="noopener">U.S. Bureau of Labor Statistics Occupational Outlook Handbook</a>. Median pay is the middle yearly pay in the U.S.: half of workers earn more and half earn less.</p>
@@ -83,6 +91,7 @@
       <a href="quiz.html">Career Quiz</a>
     </div>
   </footer>
+  <script src="static/melts-account.js"></script>
   <script src="static/melts-careers.js"></script>
   <script src="static/division-page.js"></script>
   <script src="static/app.js"></script>

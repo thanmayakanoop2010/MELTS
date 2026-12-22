@@ -1,6 +1,7 @@
 import os
 import tempfile
 from io import BytesIO
+from uuid import uuid4
 
 import pytest
 
@@ -19,41 +20,34 @@ def client():
         yield app.test_client()
 
 
-def test_student_registration_and_officer_approval(client):
+def test_student_registration_logs_in_right_away(client):
+    email = f'ava-{uuid4().hex[:8]}@student.com'
     response = client.post('/register', data={
         'first_name': 'Ava',
         'last_name': 'Student',
-        'email': 'ava@student.com',
+        'email': email,
         'password': 'StrongPass1!',
         'requested_role': 'student',
         'department': 'Science',
-        'reason': 'I want access to student resources.'
+        'reason': ''
     }, follow_redirects=True)
     assert response.status_code == 200
 
     with app.app_context():
         from app import User
-        user = User.query.filter_by(email='ava@student.com').first()
+        user = User.query.filter_by(email=email).first()
         assert user is not None
-        assert user.approved is False
-
-    response = client.post('/admin/approvals', data={
-        'user_id': str(user.id),
-        'role': 'student',
-        'approve': 'approve',
-        'department': 'Science'
-    }, follow_redirects=True)
-    assert response.status_code == 200
-    assert b'approved' in response.data.lower() or b'approval' in response.data.lower()
-
-    client.post('/login', data={
-        'email': 'ava@student.com',
-        'password': 'StrongPass1!'
-    }, follow_redirects=True)
+        assert user.approved is True
+        assert user.role == 'student'
 
     response = client.get('/dashboard')
     assert response.status_code == 200
     assert b'student dashboard' in response.data.lower()
+
+    with app.app_context():
+        from app import User
+        app_db.session.delete(User.query.filter_by(email=email).first())
+        app_db.session.commit()
 
 
 def test_student_cannot_access_admin_routes(client):

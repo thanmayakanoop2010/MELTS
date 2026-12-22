@@ -3,9 +3,11 @@
 {% block content %}
 <section class="auth-shell">
   <div class="auth-card wide-card">
-    <p class="eyebrow">Member registration</p>
-    <h1>Request MELTS access</h1>
+    <p class="eyebrow">Join MELTS</p>
+    <h1>Create your MELTS account</h1>
+    <p class="auth-note">Students can start saving careers and quiz results right away. Officer, department member, social media manager, and parent accounts are checked by a MELTS officer first.</p>
     <form method="post">
+      <input type="hidden" name="next" value="{{ next }}">
       <div class="form-grid two-col">
         <div>
           <label for="first_name">First name</label>
@@ -32,15 +34,15 @@
         <option value="parent">Parent</option>
       </select>
 
-      <label for="department">Department</label>
+      <label for="department">Favorite department (optional)</label>
       <input type="text" id="department" name="department" placeholder="Medicine, Technology, Science, etc.">
 
-      <label for="reason">Reason for requesting access</label>
-      <textarea id="reason" name="reason" rows="4" placeholder="Tell us why you need access to the MELTS internal portal."></textarea>
+      <label for="reason">Anything you want us to know? (optional)</label>
+      <textarea id="reason" name="reason" rows="4" placeholder="Officers and team members: tell us why you need access."></textarea>
 
-      <button class="button button-primary full-width" type="submit">Submit request</button>
+      <button class="button button-primary full-width" type="submit">Create account</button>
     </form>
-    <p class="auth-link">Already have an account? <a href="{{ url_for('login') }}">Login</a></p>
+    <p class="auth-link">Already have an account? <a href="{{ url_for('login', next=next or None) }}">Login</a></p>
   </div>
 </section>
 {% endblock %}

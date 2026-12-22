@@ -241,3 +241,28 @@
   .level-card, .answer-card, .quiz-progress span, .score-bar { transition: none; }
   .level-card:hover, .answer-card:hover, .answer-card.is-selected { transform: none; }
 }
+
+/* Saving results */
+.quiz-save-status,
+.quiz-saved-notice {
+  margin: 0 auto 1.2rem;
+  padding: .8rem 1.2rem;
+  max-width: 640px;
+  border: 2px dashed var(--w-accent-edge, #6f5bb8);
+  border-radius: 16px;
+  text-align: center;
+  font-weight: 700;
+}
+.quiz-saved-notice { border-style: solid; }
+.quiz-save-status a { color: var(--w-accent, #c4b0ff); }
+.quiz-save-login {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--w-accent, #c4b0ff);
+  font: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
