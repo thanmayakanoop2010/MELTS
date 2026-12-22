@@ -51,7 +51,7 @@
   {% if is_officer %}
   <section class="panel-card manage-section" id="manage-numbers">
     <h2>Workshops &amp; students impacted</h2>
-    <p class="form-help">These numbers show on the Impact and Workshops pages. Leave a box empty to count automatically from the workshops you've added.</p>
+    <p class="form-help">These fill in the &ldquo;Workshops conducted&rdquo; and &ldquo;Students reached&rdquo; cards and the Workshops page. Leave a box empty to count automatically from the workshops you've added.</p>
     <form method="post" action="{{ url_for('edit_site_numbers') }}" class="impact-edit-form">
       <label>Number of workshops <input name="workshop_count" maxlength="20" placeholder="Count automatically" value="{{ workshop_number.content if workshop_number else '' }}"></label>
       <label>Students we impacted <input name="students_impacted" maxlength="20" placeholder="Count automatically" value="{{ students_number.content if students_number else '' }}"></label>
@@ -66,7 +66,12 @@
       <div class="manage-row">
         <form method="post" action="{{ url_for('edit_impact_stat', stat_id=stat.id) }}" class="impact-edit-form">
           <label>Label <input name="label" value="{{ stat.label }}" maxlength="80" required></label>
+          {% if stat.auto %}
+          <label>Value <input name="value" value="{{ stat.value }}" readonly title="Counts automatically"></label>
+          <small class="auto-note">Counts automatically from your workshops</small>
+          {% else %}
           <label>Value <input name="value" value="{{ stat.value }}" maxlength="40" required></label>
+          {% endif %}
           <label>Order <input type="number" name="display_order" value="{{ stat.display_order or 0 }}"></label>
           <button class="button button-primary" type="submit">Save</button>
         </form>

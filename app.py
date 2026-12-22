@@ -475,7 +475,7 @@ def role_required(*allowed_roles):
         def wrapped(*args, **kwargs):
             if not current_user.is_authenticated:
                 flash("Please log in to access this page.", "error")
-                return redirect(url_for("login"))
+                return redirect(url_for("login", next=request.path))
             if current_user.role not in allowed_roles and current_user.role != "officer":
                 abort(403)
             return view_func(*args, **kwargs)
@@ -591,14 +591,7 @@ def career_detail(career_id):
 
 @app.route("/impact")
 def impact():
-    statistics = ImpactStatistic.query.order_by(ImpactStatistic.display_order.asc(), ImpactStatistic.id.asc()).all()
-    workshop_count, participants_reached = workshop_numbers()
-    return render_template(
-        "impact.html",
-        statistics=statistics,
-        workshop_count=workshop_count,
-        participants_reached=participants_reached,
-    )
+    return render_template("impact.html", statistics=impact_cards())
 
 
 @app.route("/join")
@@ -610,11 +603,12 @@ def join():
 def workshops():
     content = SiteContent.query.filter_by(key="workshops").first()
     workshop_list = Workshop.query.order_by(Workshop.date.desc()).all()
-    participants_reached = workshop_numbers()[1]
+    workshop_count, participants_reached = workshop_numbers()
     return render_template(
         "workshops.html",
         content=content,
         workshops=workshop_list,
+        workshop_count=workshop_count,
         participants_reached=participants_reached,
     )
 
@@ -1247,7 +1241,7 @@ def manage_universe_content():
     activities = Activity.query.order_by(Activity.created_at.desc()).all()
     gallery = GalleryImage.query.order_by(GalleryImage.created_at.desc()).all()
     careers = Career.query.order_by(Career.title.asc()).all()
-    impact_stats = ImpactStatistic.query.order_by(ImpactStatistic.display_order.asc()).all()
+    impact_stats = impact_cards()
     return render_template(
         "manage_universe_content.html",
         divisions=divisions,
@@ -1838,30 +1832,6 @@ def serialize_chat_message(message):
     }
 
 
-@app.route("/admin/content-editor", methods=["GET", "POST"])
-@login_required
-@role_required("officer")
-def content_editor():
-    if request.method == "POST":
-        for key in ["about", "divisions", "workshops", "partnerships"]:
-            content = SiteContent.query.filter_by(key=key).first()
-            title = request.form.get(f"{key}_title", "")
-            body = request.form.get(f"{key}_content", "")
-            if not content:
-                content = SiteContent(key=key, title=title, content=body)
-                db.session.add(content)
-            else:
-                content.title = title
-                content.content = body
-                content.updated_at = datetime.utcnow()
-        db.session.commit()
-        flash("Website content was updated.", "success")
-        return redirect(url_for("content_editor"))
-
-    sections = {item.key: item for item in SiteContent.query.all()}
-    return render_template("admin_content_editor.html", sections=sections)
-
-
 @app.route("/admin/division/<slug>/edit", methods=["GET", "POST"])
 @login_required
 @role_required("officer")
@@ -1891,6 +1861,26 @@ def site_number(key, counted):
     row = SiteContent.query.filter_by(key=key).first()
     value = (row.content or "").strip() if row else ""
     return value or counted
+
+
+AUTO_IMPACT = {"workshops conducted": 0, "students reached": 1}
+
+
+def impact_cards():
+    """Impact cards in order. "Workshops conducted" and "Students reached" count
+    automatically from the workshops (or the officer's numbers)."""
+    numbers = workshop_numbers()
+    cards = []
+    for stat in ImpactStatistic.query.order_by(ImpactStatistic.display_order.asc(), ImpactStatistic.id.asc()):
+        position = AUTO_IMPACT.get(stat.label.strip().lower())
+        cards.append({
+            "id": stat.id,
+            "label": stat.label,
+            "value": str(numbers[position]) if position is not None else stat.value,
+            "display_order": stat.display_order,
+            "auto": position is not None,
+        })
+    return cards
 
 
 def workshop_numbers():
@@ -2034,10 +2024,7 @@ def api_site_info():
     workshops = Workshop.query.order_by(Workshop.date.desc()).all()
     data = {
         "monthlyTheme": monthly_theme(),
-        "impact": [
-            {"label": item.label, "value": item.value}
-            for item in ImpactStatistic.query.order_by(ImpactStatistic.display_order.asc(), ImpactStatistic.id.asc())
-        ],
+        "impact": [{"label": card["label"], "value": card["value"]} for card in impact_cards()],
         "workshopCount": workshop_numbers()[0],
         "participantsReached": workshop_numbers()[1],
         "workshops": [

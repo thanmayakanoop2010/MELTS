@@ -553,3 +553,13 @@ a.stat-card { text-decoration: none; color: inherit; }
 @media (max-width: 560px) { .profile-fields { grid-template-columns: 1fr; } .profile-top { justify-content: center; text-align: center; } }
 .manage-thumb-video { display: inline-grid; place-items: center; background: #2a2045; color: var(--w-accent); font-size: 1.4rem; }
 .profile-photo-picker img[hidden], .profile-photo-picker [hidden] { display: none !important; }
+html .monthly-theme-edit-btn {
+  display: inline-flex; align-items: center; gap: .3em;
+  margin-left: .6em; padding: .3em .8em;
+  border-radius: 999px; border: 1px solid var(--w-accent-edge);
+  background: var(--w-accent); color: var(--w-accent-ink);
+  font: 800 .78em/1 "Nunito", sans-serif; letter-spacing: 0; text-transform: none;
+  text-decoration: none; vertical-align: middle;
+}
+html .monthly-theme-edit-btn:hover, html .monthly-theme-edit-btn:focus-visible { filter: brightness(1.08); outline: 2px solid var(--w-cream); outline-offset: 2px; }
+.auto-note { align-self: center; color: var(--w-soft); font-weight: 700; }

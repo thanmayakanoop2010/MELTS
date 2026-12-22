@@ -32,11 +32,6 @@
         return card;
       }));
     }
-    const secondary = document.querySelectorAll(".impact-secondary strong");
-    if (secondary.length >= 2) {
-      secondary[0].textContent = info.workshopCount;
-      secondary[1].textContent = info.participantsReached;
-    }
   }
 
   function fillWorkshops(info) {

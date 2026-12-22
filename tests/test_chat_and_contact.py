@@ -238,3 +238,27 @@ def test_contact_form_saves_message_for_officer(client, people):
     with app.app_context():
         ContactMessage.query.filter(ContactMessage.email.in_(['teacher@school.org', 'x@y.com'])).delete()
         db.session.commit()
+
+
+def test_impact_cards_count_workshops_automatically(client, people):
+    from datetime import date
+    from app import ImpactStatistic, Workshop
+    with app.app_context():
+        for label in ['Workshops conducted', 'Students reached']:
+            if not ImpactStatistic.query.filter_by(label=label).first():
+                db.session.add(ImpactStatistic(label=label, value='Growing'))
+        workshop = Workshop(title='Test lab', description='x', date=date(2026, 1, 5),
+                            participants_reached=25, created_by=people['officer'][0])
+        db.session.add(workshop)
+        db.session.commit()
+        workshop_id = workshop.id
+    cards = {c['label']: c['value'] for c in client.get('/api/site-info').get_json()['impact']}
+    with app.app_context():
+        expected_workshops = Workshop.query.count()
+    assert cards['Workshops conducted'] == str(expected_workshops)
+    assert int(cards['Students reached']) >= 25
+    page = client.get('/impact').data
+    assert b'impact-secondary' not in page
+    with app.app_context():
+        db.session.delete(db.session.get(Workshop, workshop_id))
+        db.session.commit()

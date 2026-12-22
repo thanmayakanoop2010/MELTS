@@ -22,14 +22,9 @@
       <li>Technology-forward learning activities</li>
     </ul>
   {% endif %}
-  {% if is_officer %}
-    <div class="admin-link-wrap">
-      <a class="button button-secondary" href="{{ url_for('content_editor') }}">Edit Workshops Page</a>
-    </div>
-  {% endif %}
 
   <div class="partnership-stats">
-    <div><span>Workshops delivered</span><strong>{{ workshops|length }}</strong></div>
+    <div><span>Workshops delivered</span><strong>{{ workshop_count }}</strong></div>
     <div><span>Participants reached</span><strong>{{ participants_reached }}</strong></div>
   </div>
 

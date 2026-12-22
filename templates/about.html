@@ -13,10 +13,5 @@
     <p>We believe curiosity is the foundation of leadership. Through workshops, community engagement, interdisciplinary projects, and student-driven learning, we help people build confidence, create impact, and discover what they are capable of.</p>
     <p>Our mission is simple: to empower students to learn from one another, challenge ideas, and build a brighter future together.</p>
   {% endif %}
-  {% if current_user.is_authenticated and current_user.role == 'officer' %}
-    <div class="admin-link-wrap">
-      <a class="button button-secondary" href="{{ url_for('content_editor') }}">Edit About Page</a>
-    </div>
-  {% endif %}
 </section>
 {% endblock %}
