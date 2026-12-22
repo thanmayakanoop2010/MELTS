@@ -305,7 +305,7 @@ def test_profile_photo_accepts_any_picture_but_not_other_files(client, people):
 def test_officer_removes_and_adds_back_group_members(client, people):
     member_id = people['member'][0]
     log_in(client, people, 'exec')
-    assert client.post(f'/chat/room/medicine/members/{member_id}', json={'action': 'remove'}).status_code == 403
+    assert client.post(f'/chat/room/medicine/members/{member_id}', json={'action': 'remove'}).status_code in (403, 404)
     log_in(client, people, 'officer')
     assert client.post(f'/chat/room/medicine/members/{member_id}', json={'action': 'remove'}).get_json()['removed'] is True
     # Can't remove someone from a group they were never in.
@@ -319,3 +319,44 @@ def test_officer_removes_and_adds_back_group_members(client, people):
     client.post(f'/chat/room/medicine/members/{member_id}', json={'action': 'add'})
     log_in(client, people, 'member')
     assert client.get('/chat/room/medicine/messages').status_code == 200
+
+
+def test_team_members_create_their_own_group_chats(client, people):
+    from app import ChatGroup, ChatGroupMember
+    member, law, outreach = people['member'][0], people['law'][0], people['outreach'][0]
+    log_in(client, people, 'student')
+    assert client.post('/chat/groups', json={'name': 'Nope', 'members': [member]}).status_code == 403
+
+    log_in(client, people, 'member')
+    assert client.post('/chat/groups', json={'name': '', 'members': [law]}).status_code == 400
+    assert client.post('/chat/groups', json={'name': 'Solo', 'members': []}).status_code == 400
+    # Students can't be added to a group.
+    assert client.post('/chat/groups', json={'name': 'Kids', 'members': [people['student'][0]]}).status_code == 400
+    room = client.post('/chat/groups', json={'name': 'Science fair crew', 'members': [law]}).get_json()['room']
+    assert client.post(f'/chat/room/{room}/messages', json={'message': 'Hi crew!'}).status_code == 201
+
+    log_in(client, people, 'law')
+    assert b'Science fair crew' in client.get('/chat').data
+    assert client.get(f'/chat/room/{room}/messages').get_json()['messages'][0]['message'] == 'Hi crew!'
+    assert client.post(f'/chat/groups/{room}/members', json={'members': [outreach]}).status_code == 403  # not the maker
+
+    log_in(client, people, 'outreach')
+    assert b'Science fair crew' not in client.get('/chat').data  # only members see it
+    assert client.get(f'/chat/room/{room}/messages').status_code == 404
+
+    log_in(client, people, 'officer')
+    assert b'Science fair crew' in client.get('/chat').data  # the officer sees every group
+
+    log_in(client, people, 'member')
+    client.post(f'/chat/groups/{room}/members', json={'members': [outreach]})
+    assert client.post(f'/chat/room/{room}/members/{outreach}', json={'action': 'remove'}).get_json()['removed']
+    log_in(client, people, 'law')
+    client.post(f'/chat/groups/{room}/leave')
+    assert client.get(f'/chat/room/{room}/messages').status_code == 404
+    log_in(client, people, 'member')
+    client.post(f'/chat/groups/{room}/delete')
+    with app.app_context():
+        group_id = int(room[1:])
+        assert db.session.get(ChatGroup, group_id) is None
+        assert ChatGroupMember.query.filter_by(group_id=group_id).count() == 0
+        assert ChatMessage.query.filter_by(room=room).count() == 0

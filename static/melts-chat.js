@@ -47,7 +47,7 @@
 
   function roomIcon(room, size = "") {
     const box = make("span", `chat-avatar chat-room-icon ${size}`.trim(), room.id === "everyone" ? "M" : room.id === "leadership" ? "★" : room.id === "outreach" ? "📣" : room.name[0]);
-    box.style.background = ROOM_COLORS[room.id] || "#8b6cf0";
+    box.style.background = ROOM_COLORS[room.id] || (room.custom ? "#2f9e8f" : "#8b6cf0");
     return box;
   }
 
@@ -161,7 +161,7 @@
         room.removed = room.removed || [];
         if (action === "remove") {
           room.members = room.members.filter((id) => id !== member.id);
-          room.removed.push(member.id);
+          if (!room.custom) room.removed.push(member.id);
         } else {
           room.removed = room.removed.filter((id) => id !== member.id);
           room.members.push(member.id);
@@ -183,9 +183,10 @@
     const list = $("chat-members");
     list.replaceChildren();
     memberIds.map((id) => people.get(id)).filter(Boolean).forEach((member) => {
-      const canRemove = room && data.canManage && member.id !== data.me && member.role !== "MELTS Officer";
+      const canRemove = room && room.canManage && member.id !== data.me && member.role !== "MELTS Officer" && !(room.custom && member.id === room.owner);
       list.append(memberRow(member, canRemove ? manageButton(room, member, "remove") : null));
     });
+    if (room && room.custom) list.append(groupActions(room));
     if (room && data.canManage && room.removed && room.removed.length) {
       list.append(make("li", "chat-section-title chat-removed-title", `Removed — ${room.removed.length}`));
       room.removed.map((id) => people.get(id)).filter(Boolean).forEach((member) => {
@@ -195,6 +196,110 @@
       });
     }
   }
+
+  // ----- Group chats people make -----
+  async function postJSON(url, body) {
+    const response = await fetch(url, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(body || {}),
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload.error || "That didn't work. Please try again.");
+    return payload;
+  }
+
+  function groupActions(room) {
+    const li = make("li", "chat-group-actions");
+    const iAmIn = room.members.includes(data.me);
+    if (room.canManage) {
+      const add = make("button", "chat-group-action", "+ Add people");
+      add.type = "button";
+      add.addEventListener("click", () => openGroupDialog(room));
+      li.append(add);
+    }
+    if (iAmIn) {
+      const leave = make("button", "chat-group-action", "Leave group");
+      leave.type = "button";
+      leave.addEventListener("click", async () => {
+        if (!window.confirm(`Leave ${room.name}?`)) return;
+        try { await postJSON(`/chat/groups/${room.id}/leave`); window.location.href = "/chat"; }
+        catch (error) { window.alert(error.message); }
+      });
+      li.append(leave);
+    }
+    if (room.canManage) {
+      const remove = make("button", "chat-group-action is-danger", "Delete group");
+      remove.type = "button";
+      remove.addEventListener("click", async () => {
+        if (!window.confirm(`Delete ${room.name} and all its messages for everyone?`)) return;
+        try { await postJSON(`/chat/groups/${room.id}/delete`); window.location.href = "/chat"; }
+        catch (error) { window.alert(error.message); }
+      });
+      li.append(remove);
+    }
+    return li;
+  }
+
+  const dialog = $("chat-group-dialog");
+  let dialogRoom = null; // null = create a new group, otherwise add people to it
+
+  function openGroupDialog(room) {
+    dialogRoom = room || null;
+    $("chat-group-dialog-title").textContent = room ? `Add people to ${room.name}` : "Create a group chat";
+    $("chat-group-name-wrap").hidden = Boolean(room);
+    $("chat-group-submit").textContent = room ? "Add" : "Create group";
+    $("chat-group-name").value = "";
+    $("chat-group-search").value = "";
+    $("chat-group-error").hidden = true;
+    const list = $("chat-group-people");
+    list.replaceChildren();
+    data.people
+      .filter((person) => person.id !== data.me && !(room && room.members.includes(person.id)))
+      .forEach((person) => {
+        const li = make("li");
+        const label = make("label", "chat-pick");
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.value = person.id;
+        const copy = make("span", "chat-item-copy");
+        copy.append(make("strong", "", person.name), make("small", "", person.role));
+        label.append(box, avatar(person, "small"), copy);
+        li.dataset.search = person.name.toLowerCase();
+        li.append(label);
+        list.append(li);
+      });
+    if (!list.children.length) list.append(make("li", "chat-empty-search", "Everyone is already here."));
+    dialog.showModal();
+    (room ? $("chat-group-search") : $("chat-group-name")).focus();
+  }
+
+  $("chat-new-group").addEventListener("click", () => openGroupDialog(null));
+  $("chat-group-cancel").addEventListener("click", () => dialog.close());
+  $("chat-group-search").addEventListener("input", (event) => {
+    const query = event.target.value.trim().toLowerCase();
+    $("chat-group-people").querySelectorAll("li[data-search]").forEach((li) => { li.hidden = query && !li.dataset.search.includes(query); });
+  });
+  $("chat-group-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const picked = [...$("chat-group-people").querySelectorAll("input:checked")].map((box) => Number(box.value));
+    const error = $("chat-group-error");
+    error.hidden = true;
+    try {
+      if (dialogRoom) {
+        if (!picked.length) throw new Error("Pick at least one person to add.");
+        await postJSON(`/chat/groups/${dialogRoom.id}/members`, { members: picked });
+        window.location.href = `/chat?room=${dialogRoom.id}`;
+      } else {
+        const payload = await postJSON("/chat/groups", { name: $("chat-group-name").value, members: picked });
+        window.location.href = `/chat?room=${payload.room}`;
+      }
+    } catch (problem) {
+      error.textContent = problem.message;
+      error.hidden = false;
+    }
+  });
 
   $("chat-members-toggle").addEventListener("click", () => {
     const open = app.classList.toggle("show-members");

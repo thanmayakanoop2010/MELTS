@@ -261,6 +261,25 @@ class ChatRoomRemoval(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
 
 
+class ChatGroup(db.Model):
+    """A group chat a team member made. Its room id is "g<id>"."""
+    __tablename__ = "chat_groups"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(60), nullable=False)
+    created_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+
+class ChatGroupMember(db.Model):
+    __tablename__ = "chat_group_members"
+    __table_args__ = (db.UniqueConstraint("group_id", "user_id", name="uq_group_member"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    group_id = db.Column(db.Integer, db.ForeignKey("chat_groups.id"), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+
+
 class ContactMessage(db.Model):
     """A message sent from the website's contact form."""
     __tablename__ = "contact_messages"
@@ -1697,10 +1716,33 @@ def removed_rooms(user_id):
 def chat_rooms_for(user):
     """The group rooms this person can open, in sidebar order."""
     rooms = default_rooms_for(user)
-    if user.role == "officer":
-        return rooms
-    removed = removed_rooms(user.id)
-    return [room for room in rooms if room["id"] not in removed]
+    if user.role != "officer":
+        removed = removed_rooms(user.id)
+        rooms = [room for room in rooms if room["id"] not in removed]
+    return rooms + custom_rooms_for(user)
+
+
+def custom_room(group):
+    return {"id": f"g{group.id}", "name": group.name, "topic": "A group chat made by the team",
+            "custom": True, "owner": group.created_by}
+
+
+def custom_rooms_for(user):
+    """Groups people made. The officer sees all of them; everyone else only the ones they're in."""
+    query = ChatGroup.query
+    if user.role != "officer":
+        query = query.join(ChatGroupMember, ChatGroupMember.group_id == ChatGroup.id).filter(ChatGroupMember.user_id == user.id)
+    return [custom_room(group) for group in query.order_by(ChatGroup.created_at.asc()).all()]
+
+
+def custom_group(room_id):
+    if not re.fullmatch(r"g\d{1,9}", room_id or ""):
+        return None
+    return db.session.get(ChatGroup, int(room_id[1:]))
+
+
+def can_manage_room(room):
+    return current_user.role == "officer" or (room.get("custom") and room.get("owner") == current_user.id)
 
 
 def default_rooms_for(user):
@@ -1720,11 +1762,17 @@ def default_rooms_for(user):
 
 
 def room_members(room_id, members):
+    group = custom_group(room_id)
+    if group:
+        ids = {row.user_id for row in ChatGroupMember.query.filter_by(group_id=group.id).all()}
+        return [m for m in members if m.id in ids]
     removed = {row.user_id for row in ChatRoomRemoval.query.filter_by(room=room_id).all()}
     return [m for m in default_room_members(room_id, members) if m.id not in removed or m.role == "officer"]
 
 
 def removed_room_members(room_id, members):
+    if custom_group(room_id):
+        return []
     removed = {row.user_id for row in ChatRoomRemoval.query.filter_by(room=room_id).all()}
     return [m for m in default_room_members(room_id, members) if m.id in removed and m.role != "officer"]
 
@@ -1767,6 +1815,7 @@ def member_chat():
     rooms = chat_rooms_for(current_user)
     for room in rooms:
         room["members"] = [member.id for member in room_members(room["id"], members)]
+        room["canManage"] = bool(can_manage_room(room))
         if current_user.role == "officer":
             room["removed"] = [member.id for member in removed_room_members(room["id"], members)]
     people = [chat_person(member) for member in members]
@@ -1820,12 +1869,24 @@ def toggle_member_follow(member_id):
 
 @app.route("/chat/room/<room_id>/members/<int:member_id>", methods=["POST"])
 @login_required
-@role_required("officer")
 def change_room_member(room_id, member_id):
-    """The officer removes someone from a group chat, or adds them back."""
+    """The officer removes someone from a group chat, or adds them back.
+    Whoever made a custom group can also remove people from it."""
+    require_approved_member()
     if not request.is_json:
         return {"error": "Send JSON."}, 400
-    get_chat_room(room_id)
+    room = get_chat_room(room_id)
+    if not can_manage_room(room):
+        abort(403)
+    group = custom_group(room_id)
+    if group:
+        action = (request.get_json(silent=True) or {}).get("action")
+        membership = ChatGroupMember.query.filter_by(group_id=group.id, user_id=member_id).first()
+        if action != "remove" or not membership or member_id == group.created_by:
+            abort(404)
+        db.session.delete(membership)
+        db.session.commit()
+        return {"ok": True, "removed": True}
     member = db.session.get(User, member_id)
     if not member or member.role == "officer" or room_id not in {r["id"] for r in default_rooms_for(member)}:
         abort(404)
@@ -1839,6 +1900,94 @@ def change_room_member(room_id, member_id):
         return {"error": "Unknown action."}, 400
     db.session.commit()
     return {"ok": True, "removed": action == "remove"}
+
+
+def group_member_ids(raw_ids):
+    """Team members picked in a create/add form (only people who can use chat)."""
+    ids = set()
+    for value in raw_ids if isinstance(raw_ids, list) else []:
+        try:
+            ids.add(int(value))
+        except (TypeError, ValueError):
+            continue
+    if not ids:
+        return set()
+    return {user.id for user in User.query.filter(User.id.in_(ids)).all() if can_chat_target(user)}
+
+
+@app.route("/chat/groups", methods=["POST"])
+@login_required
+def create_chat_group():
+    require_approved_member()
+    if not request.is_json:
+        return {"error": "Send JSON."}, 400
+    payload = request.get_json(silent=True) or {}
+    name = one_line(payload.get("name"), 60)
+    if not name:
+        return {"error": "Give your group a name."}, 400
+    member_ids = group_member_ids(payload.get("members")) - {current_user.id}
+    if not member_ids:
+        return {"error": "Pick at least one person to add."}, 400
+    if ChatGroup.query.filter_by(created_by=current_user.id).count() >= 30:
+        return {"error": "You've made a lot of groups already. Delete one you don't use first."}, 400
+    group = ChatGroup(name=name, created_by=current_user.id)
+    db.session.add(group)
+    db.session.flush()
+    for user_id in member_ids | {current_user.id}:
+        db.session.add(ChatGroupMember(group_id=group.id, user_id=user_id))
+    db.session.commit()
+    return {"room": f"g{group.id}"}, 201
+
+
+@app.route("/chat/groups/<room_id>/members", methods=["POST"])
+@login_required
+def add_chat_group_members(room_id):
+    require_approved_member()
+    room = get_chat_room(room_id)
+    group = custom_group(room_id)
+    if not group or not can_manage_room(room) or not request.is_json:
+        abort(403)
+    existing = {row.user_id for row in ChatGroupMember.query.filter_by(group_id=group.id).all()}
+    added = group_member_ids((request.get_json(silent=True) or {}).get("members")) - existing
+    for user_id in added:
+        db.session.add(ChatGroupMember(group_id=group.id, user_id=user_id))
+    db.session.commit()
+    return {"added": sorted(added)}
+
+
+@app.route("/chat/groups/<room_id>/leave", methods=["POST"])
+@login_required
+def leave_chat_group(room_id):
+    require_approved_member()
+    group = custom_group(room_id)
+    membership = group and ChatGroupMember.query.filter_by(group_id=group.id, user_id=current_user.id).first()
+    if not membership:
+        abort(404)
+    db.session.delete(membership)
+    db.session.commit()
+    if not ChatGroupMember.query.filter_by(group_id=group.id).count():
+        delete_group(group)
+    return {"ok": True}
+
+
+@app.route("/chat/groups/<room_id>/delete", methods=["POST"])
+@login_required
+def delete_chat_group(room_id):
+    require_approved_member()
+    room = get_chat_room(room_id)
+    group = custom_group(room_id)
+    if not group or not can_manage_room(room):
+        abort(403)
+    delete_group(group)
+    return {"ok": True}
+
+
+def delete_group(group):
+    room_id = f"g{group.id}"
+    ChatMessage.query.filter_by(room=room_id).delete()
+    ChatGroupMember.query.filter_by(group_id=group.id).delete()
+    db.session.delete(group)
+    db.session.commit()
 
 
 @app.route("/chat/<int:member_id>")

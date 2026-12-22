@@ -10,7 +10,10 @@
       <input type="search" id="chat-search" placeholder="Find or start a conversation" autocomplete="off">
     </label>
     <div class="chat-sidebar-scroll">
-      <p class="chat-section-title">Group chats</p>
+      <div class="chat-section-row">
+        <p class="chat-section-title">Group chats</p>
+        <button class="chat-new-group" type="button" id="chat-new-group" title="Create a group chat" aria-label="Create a group chat">+</button>
+      </div>
       <ul class="chat-list" id="chat-rooms"></ul>
       <p class="chat-section-title">Direct messages</p>
       <ul class="chat-list" id="chat-people"></ul>
@@ -43,6 +46,23 @@
     <ul class="chat-member-list" id="chat-members"></ul>
   </aside>
 </section>
+<dialog class="chat-dialog" id="chat-group-dialog" aria-labelledby="chat-group-dialog-title">
+  <form method="dialog" id="chat-group-form">
+    <h2 id="chat-group-dialog-title">Create a group chat</h2>
+    <label class="chat-dialog-name" id="chat-group-name-wrap">Group name
+      <input id="chat-group-name" maxlength="60" placeholder="Example: Science fair team" autocomplete="off">
+    </label>
+    <label class="chat-dialog-search">Add people
+      <input type="search" id="chat-group-search" placeholder="Search names" autocomplete="off">
+    </label>
+    <ul class="chat-pick-list" id="chat-group-people"></ul>
+    <p class="chat-error" id="chat-group-error" role="alert" hidden></p>
+    <div class="chat-dialog-actions">
+      <button type="button" class="chat-dialog-cancel" id="chat-group-cancel">Cancel</button>
+      <button type="submit" class="chat-dialog-go" id="chat-group-submit">Create group</button>
+    </div>
+  </form>
+</dialog>
 <script id="chat-data" type="application/json">{{ chat_data|tojson }}</script>
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='melts-chat.js') }}"></script>{% endblock %}
