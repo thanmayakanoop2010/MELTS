@@ -37,7 +37,7 @@
       <a href="{{ url_for('impact') }}">Impact &amp; Workshops</a>
       <a href="{{ url_for('events') }}">Events &amp; News</a>
       <a href="{{ url_for('career_quiz') }}">Career Quiz</a>
-      <a href="{{ url_for('study_home') }}">Study</a>
+      {% if study_enabled %}<a href="{{ url_for('study_home') }}">Study</a>{% endif %}
       <a href="{{ url_for('my_list') }}" class="nav-my-list"><span aria-hidden="true">&#9829;</span> My List</a>
     </nav>
     <button class="menu-button" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="main-nav">

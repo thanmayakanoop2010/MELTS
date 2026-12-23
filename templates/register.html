@@ -31,7 +31,7 @@
         <option value="executive_member">Executive</option>
         <option value="outreach_member">Outreach</option>
         <option value="department_member">Department</option>
-        <option value="teacher">Teacher</option>
+        {% if study_enabled %}<option value="teacher">Teacher</option>{% endif %}
       </select>
       <small class="form-help" id="role-help">Students can start right away. Executive, Outreach, Department and Teacher accounts need an officer's approval. You'll use a student account until then.</small>
 

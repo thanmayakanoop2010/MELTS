@@ -49,6 +49,8 @@ app.config["SESSION_COOKIE_SECURE"] = os.environ.get("SESSION_COOKIE_SECURE", ""
 app.config["MAX_CONTENT_LENGTH"] = 40 * 1024 * 1024
 # Team chat is off for now. Set MELTS_CHAT=on to bring it back (messages are kept).
 app.config["CHAT_ENABLED"] = os.environ.get("MELTS_CHAT", "").lower() in {"1", "true", "yes", "on"}
+# Study is hidden while it's still being built. Set MELTS_STUDY=on to show it.
+app.config["STUDY_ENABLED"] = os.environ.get("MELTS_STUDY", "").lower() in {"1", "true", "yes", "on"}
 # The GitHub Pages copy of the site reads public content from this app.
 # Addresses of the public (GitHub Pages) copy; comma-separated in the environment.
 STATIC_SITE_ORIGINS = [
@@ -725,6 +727,7 @@ def inject_globals():
         "is_officer": current_user.is_authenticated and current_user.role == "officer",
         "can_use_member_space": can_chat(current_user),
         "chat_enabled": chat_enabled(),
+        "study_enabled": bool(app.config.get("STUDY_ENABLED")),
         "can_edit_departments": current_user.is_authenticated and current_user.role in EDITOR_ROLES
             and (current_user.role == "officer" or current_user.approved),
         "role_title": role_title,
@@ -1394,7 +1397,7 @@ def dashboard():
         return redirect(url_for("member_chat") if chat_enabled() else url_for("my_list"))
 
     if current_user.role == "teacher":
-        return redirect(url_for("study_home"))
+        return redirect(url_for("study_home") if app.config.get("STUDY_ENABLED") else url_for("my_list"))
 
     if current_user.role == "social_media_manager":
         return redirect(url_for("content_dashboard"))
@@ -2088,6 +2091,12 @@ def chat_person(user):
         "photo": user.profile_image_url or "",
         "color": user.avatar_theme or "coral",
     }
+
+
+@app.before_request
+def hide_study_when_off():
+    if not app.config.get("STUDY_ENABLED") and (request.path == "/study" or request.path.startswith("/study/")):
+        abort(404)
 
 
 @app.before_request
