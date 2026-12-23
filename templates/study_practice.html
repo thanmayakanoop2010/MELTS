@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}MELTS Study | {{ title }}{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='study.css') }}">
+{% endblock %}
+{% block content %}
+<section class="study-shell study-practice">
+  <a class="study-back" href="{{ back }}">&larr; Back</a>
+  <header class="study-practice-top">
+    <h1>{{ title }}</h1>
+    <p class="study-fine" id="practice-count" aria-live="polite"></p>
+  </header>
+  <div class="study-progress" aria-hidden="true"><span id="practice-progress"></span></div>
+
+  {% if questions %}
+  <article class="study-question" id="practice-card">
+    <div class="study-question-meta">
+      <span class="study-tag" id="q-subject"></span>
+      <span class="study-topic" id="q-topic"></span>
+      <button type="button" class="study-save" id="q-save" aria-pressed="false">&#128278; Save</button>
+    </div>
+    <div class="study-prompt" id="q-prompt"></div>
+    <div class="study-answers" id="q-answers" role="group" aria-label="Answers"></div>
+    <div class="study-feedback" id="q-feedback" role="status" hidden></div>
+    <div class="study-question-actions">
+      <button type="button" class="button button-primary" id="q-next" hidden>Next question &rarr;</button>
+    </div>
+  </article>
+  <article class="study-question study-done" id="practice-done" hidden>
+    <h2>Nice work! &#127881;</h2>
+    <p id="done-score"></p>
+    <div class="study-hero-actions">
+      <button type="button" class="button button-primary" id="done-again">Practice again</button>
+      <a class="button button-secondary" href="{{ url_for('study_home') }}">Back to Study</a>
+    </div>
+  </article>
+  {% else %}
+  <p class="study-empty">{% if mode == 'saved' %}You haven&rsquo;t saved any questions here yet. Tap &ldquo;Save&rdquo; on a question to keep it for later.{% elif mode == 'errors' %}No mistakes to fix. Great job!{% else %}There are no questions here yet.{% endif %}</p>
+  {% endif %}
+</section>
+<script type="application/json" id="practice-data">{{ questions|tojson }}</script>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='study.js') }}"></script>
+{% endblock %}

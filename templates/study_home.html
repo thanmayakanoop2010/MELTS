@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+{% block title %}MELTS | Study{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='study.css') }}">
+{% endblock %}
+{% block content %}
+<section class="study-shell">
+{% if guest %}
+  <header class="study-hero">
+    <div>
+      <p class="eyebrow">MELTS Study</p>
+      <h1>Practice for every career and the SAT</h1>
+      <p>Answer practice questions about Medicine, Engineering, Law, Technology and Science, get SAT-style practice, and join your teacher's class with a code.</p>
+      <div class="study-hero-actions">
+        <a class="button button-primary" href="{{ url_for('login', next=url_for('study_home')) }}">Log in to study</a>
+        <a class="button button-secondary" href="{{ url_for('register', next=url_for('study_home')) }}">Sign up free</a>
+      </div>
+    </div>
+    <div class="study-hero-icons" aria-hidden="true">{% for subject in subjects.values() %}<span>{{ subject.icon }}</span>{% endfor %}</div>
+  </header>
+{% else %}
+  <header class="study-hero">
+    <div>
+      <p class="eyebrow">MELTS Study</p>
+      <h1>Hi {{ current_user.first_name }}, ready to study?</h1>
+      <p>Pick a career field or SAT practice, or open one of your classes.</p>
+      {% if teacher_waiting %}<p class="study-note">&#9203; Your Teacher account is waiting for an officer to approve it. Until then you can practice and join classes like a student.</p>{% endif %}
+    </div>
+    {% if potd %}
+    <a class="study-potd" href="{{ url_for('study_practice', question=potd.id) }}">
+      <span class="study-potd-label">&#128161; Problem of the Day</span>
+      <strong>{{ subjects[potd.subject].name if potd.subject in subjects else potd.subject }}</strong>
+      <span class="study-potd-text">{{ potd.prompt.split('\n')[0]|truncate(90) }}</span>
+      <span class="study-potd-go">Try it &rarr;</span>
+    </a>
+    {% endif %}
+  </header>
+
+  <h2 class="study-heading">&#128202; My Stats</h2>
+  <div class="study-stats">
+    <div class="study-stat stat-blue"><span>Questions attempted</span><strong>{{ stats.attempted }}</strong><i aria-hidden="true">&#10004;</i></div>
+    <div class="study-stat stat-green"><span>Current accuracy</span><strong>{{ (stats.accuracy|string + '%') if stats.accuracy is not none else '&mdash;'|safe }}</strong><i aria-hidden="true">&#128200;</i></div>
+    <div class="study-stat stat-pink"><span>Saved questions</span><strong>{{ stats.saved }}</strong>
+      {% if stats.saved %}<a class="study-stat-link" href="{{ url_for('study_practice', mode='saved') }}">View saved</a>{% endif %}<i aria-hidden="true">&#128278;</i></div>
+    <div class="study-stat stat-orange"><span>Recent errors</span><strong>{{ stats.errors }}</strong>
+      {% if stats.errors %}<a class="study-stat-link" href="{{ url_for('study_practice', mode='errors') }}">Fix mistakes</a>{% endif %}<i aria-hidden="true">&#10071;</i></div>
+  </div>
+
+  <div class="study-columns">
+    <section class="study-panel" aria-labelledby="practice-title">
+      <div class="study-panel-head">
+        <h2 id="practice-title">Practice</h2>
+        <div class="study-toggle" role="tablist" aria-label="Practice type">
+          <button type="button" role="tab" aria-selected="true" aria-controls="deck-careers" id="tab-careers" data-study-tab="deck-careers">Careers</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="deck-sat" id="tab-sat" data-study-tab="deck-sat">SAT</button>
+        </div>
+      </div>
+      <div class="study-decks" id="deck-careers" role="tabpanel" aria-labelledby="tab-careers">
+        <a class="study-deck deck-mix" href="{{ url_for('study_practice', subject='careers') }}">
+          <span class="study-deck-icon" aria-hidden="true">&#127775;</span>
+          <strong>All careers mix</strong><small>{{ career_total }} questions from every field</small>
+        </a>
+        {% for slug in career_subjects %}{% set subject = subjects[slug] %}
+        <a class="study-deck" style="--deck: {{ subject.color }}" href="{{ url_for('study_practice', subject=slug) }}">
+          <span class="study-deck-icon" aria-hidden="true">{{ subject.icon }}</span>
+          <strong>{{ subject.name }}</strong><small>{{ counts.get(slug, 0) }} questions</small>
+        </a>
+        {% endfor %}
+      </div>
+      <div class="study-decks" id="deck-sat" role="tabpanel" aria-labelledby="tab-sat" hidden>
+        <a class="study-deck deck-mix" href="{{ url_for('study_practice', subject='sat') }}">
+          <span class="study-deck-icon" aria-hidden="true">&#127919;</span>
+          <strong>SAT mix</strong><small>{{ sat_total }} questions, Reading &amp; Writing plus Math</small>
+        </a>
+        {% for slug in sat_subjects %}{% set subject = subjects[slug] %}
+        <a class="study-deck" style="--deck: {{ subject.color }}" href="{{ url_for('study_practice', subject=slug) }}">
+          <span class="study-deck-icon" aria-hidden="true">{{ subject.icon }}</span>
+          <strong>{{ subject.name }}</strong><small>{{ counts.get(slug, 0) }} questions</small>
+        </a>
+        {% endfor %}
+        <p class="study-fine">SAT-style practice written by MELTS. SAT is a trademark of the College Board, which isn&rsquo;t connected with MELTS.</p>
+      </div>
+    </section>
+
+    <section class="study-panel study-journey" aria-labelledby="journey-title">
+      <h2 id="journey-title">Score Journey</h2>
+      <p class="study-fine">How many you got right the last time you tried each question.</p>
+      {% for row in journey %}
+      <div class="study-bar-row">
+        <div class="study-bar-label"><span>{{ row.icon }} {{ row.name }}</span><span>{% if row.done %}{{ row.right }} / {{ row.done }} right{% else %}not started{% endif %}</span></div>
+        <div class="study-bar" role="progressbar" aria-label="{{ row.name }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ row.percent or 0 }}"><span style="width: {{ row.percent or 0 }}%; background: {{ row.color }}"></span></div>
+      </div>
+      {% endfor %}
+    </section>
+  </div>
+
+  <section class="study-panel" aria-labelledby="classes-title">
+    <div class="study-panel-head">
+      <h2 id="classes-title">My Classes</h2>
+    </div>
+    <div class="study-class-actions">
+      <form class="study-join" method="post" action="{{ url_for('study_join') }}">
+        <label for="join-code"><strong>Join a class</strong> <small>Type the code your teacher gave you</small></label>
+        <div class="study-join-row">
+          <input id="join-code" name="code" maxlength="8" placeholder="e.g. K7M2QP" autocomplete="off" autocapitalize="characters" required>
+          <button class="button button-primary" type="submit">Join</button>
+        </div>
+      </form>
+      {% if can_teach %}
+      <details class="study-create">
+        <summary class="button button-secondary">+ Create a class</summary>
+        <form class="study-form" method="post" action="{{ url_for('study_create_class') }}">
+          <label>Class name <input name="name" maxlength="80" required placeholder="e.g. Intro to Medicine, Period 2"></label>
+          <label>Subject
+            <select name="subject">{% for slug, subject in subjects.items() %}<option value="{{ slug }}">{{ subject.name }}</option>{% endfor %}</select>
+          </label>
+          <label>Description (optional) <textarea name="description" rows="2" maxlength="1000"></textarea></label>
+          <button class="button button-primary" type="submit">Create class</button>
+        </form>
+      </details>
+      {% endif %}
+    </div>
+
+    {% if taught or joined %}
+    <div class="study-class-grid">
+      {% for card in taught + joined %}
+        {% include '_study_class_card.html' %}
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="study-empty">{% if can_teach %}You don&rsquo;t have any classes yet. Create one and share its code with your students.{% else %}You haven&rsquo;t joined a class yet. Ask your teacher for the class code.{% endif %}</p>
+    {% endif %}
+  </section>
+
+  {% if can_teach %}
+  <section class="study-panel" aria-labelledby="bank-title">
+    <h2 id="bank-title">Add to the question bank</h2>
+    <p class="study-fine">Questions added here are for everyone who uses MELTS Study. To add questions only for your students, open your class and use its Practice tab.</p>
+    <details class="study-create">
+      <summary class="button button-secondary">+ Write a question</summary>
+      {% with class_id=None, default_subject='medicine', form_id='bank' %}{% include '_study_question_form.html' %}{% endwith %}
+    </details>
+    {% if my_questions %}
+    <h3>Questions you added ({{ my_questions|length }})</h3>
+    <ul class="study-question-list">
+      {% for question in my_questions %}
+      <li><span><strong>{{ subjects[question.subject].name if question.subject in subjects else question.subject }}</strong> &middot; {{ question.prompt|truncate(110) }}</span>
+        <form method="post" action="{{ url_for('study_delete_question', question_id=question.id) }}" onsubmit="return confirm('Delete this question?')"><button class="danger-btn" type="submit">Delete</button></form></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if all_classes is defined and all_classes %}
+  <details class="study-panel study-officer">
+    <summary><h2>Officer view: every class ({{ all_classes|length }})</h2></summary>
+    <p class="study-fine">Only you see this. Open any class if you need to check on it.</p>
+    <div class="study-class-grid">
+      {% for card in all_classes %}
+        {% include '_study_class_card.html' %}
+      {% endfor %}
+    </div>
+  </details>
+  {% endif %}
+{% endif %}
+</section>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='study.js') }}"></script>
+{% endblock %}

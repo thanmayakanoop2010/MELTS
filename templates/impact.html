@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% block title %}MELTS | Impact Observatory{% endblock %}
+{% block title %}MELTS | Impact &amp; Workshops{% endblock %}
 {% block content %}
 <section class="page-shell impact-page">
   <p class="eyebrow">Impact Observatory</p>
@@ -8,6 +8,55 @@
   <div class="impact-grid">
     {% for item in statistics %}
       <article class="impact-stat"><strong>{{ item.value }}</strong><span>{{ item.label }}</span></article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="page-shell" id="workshops" aria-labelledby="workshops-title">
+  <div class="section-header">
+    <div>
+      <p class="eyebrow">workshops &amp; outreach</p>
+      <h2 id="workshops-title">Learning experiences designed for real engagement.</h2>
+    </div>
+    {% if is_officer %}
+      <a class="button button-primary" href="{{ url_for('manage_workshops') }}">Add workshop</a>
+    {% endif %}
+  </div>
+  {% if content and content.content %}
+    <div class="editor-body">{{ content.content|replace('\n', '<br>')|safe }}</div>
+  {% else %}
+    <p>Our workshops combine interactive learning, practical challenges, and interdisciplinary discussion. Students gain confidence by applying ideas across multiple disciplines.</p>
+    <ul class="list-group">
+      <li>STEM and health-focused sessions</li>
+      <li>Law and ethics discussion labs</li>
+      <li>Engineering design challenges</li>
+      <li>Technology-forward learning activities</li>
+    </ul>
+  {% endif %}
+
+  <div class="partnership-stats">
+    <div><span>Workshops delivered</span><strong>{{ workshop_count }}</strong></div>
+    <div><span>Participants reached</span><strong>{{ participants_reached }}</strong></div>
+  </div>
+
+  <div class="section-header partnership-list-heading">
+    <div><p class="eyebrow">learn together</p><h3>Workshops</h3></div>
+  </div>
+  <div class="card-grid three-up">
+    {% for workshop in workshops %}
+      <article class="info-card">
+        <span class="badge badge-neutral">{{ workshop.date.strftime('%b %d, %Y') }}</span>
+        <h3>{{ workshop.title }}</h3>
+        <p>{{ workshop.description }}</p>
+        <small>{{ workshop.location or 'Location to be announced' }} · {{ workshop.participants_reached }} reached</small>
+        {% if is_officer %}
+          <form method="post" action="{{ url_for('delete_workshop', workshop_id=workshop.id) }}" class="inline-delete-form">
+            <button type="submit" class="button button-secondary danger-button">Remove workshop</button>
+          </form>
+        {% endif %}
+      </article>
+    {% else %}
+      <p>No workshops listed yet.</p>
     {% endfor %}
   </div>
 </section>

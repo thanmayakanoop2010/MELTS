@@ -664,3 +664,10 @@ html .monthly-theme-edit-btn:hover, html .monthly-theme-edit-btn:focus-visible {
   .founder-story-body { flex-direction: column; align-items: center; }
   .founder-photo { width: 160px; }
 }
+
+/* About: officer edit button on the founder story */
+.founder-story h2 { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; }
+.founder-edit-btn { font-size: .95rem; }
+.founder-edit-thumb { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; vertical-align: middle; margin-left: .4rem; }
+.founder-edit-check { display: flex !important; align-items: center; gap: .5rem; font-weight: 600; }
+.founder-edit-check input { width: auto; margin: 0; }

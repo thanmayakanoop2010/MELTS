@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+{% block title %}MELTS Study | {{ study_class.name }}{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='study.css') }}">
+{% endblock %}
+{% block content %}
+{% set tab = request.args.get('tab', 'stream') %}
+<section class="study-shell">
+  <a class="study-back" href="{{ url_for('study_home') }}">&larr; Back to Study</a>
+  <header class="study-class-hero" style="--deck: {{ card.subject.color }}">
+    <span class="study-class-hero-icon" aria-hidden="true">{{ card.subject.icon }}</span>
+    <div>
+      <p class="eyebrow">{{ card.subject.name }}{% if role == 'officer' %} &middot; officer view{% endif %}</p>
+      <h1>{{ study_class.name }}</h1>
+      <p>Teacher: {{ card.teacher }}{% if study_class.description %} &middot; {{ study_class.description }}{% endif %}</p>
+    </div>
+    {% if staff %}
+    <div class="study-code-box">
+      <span>Class code</span>
+      <strong id="class-code">{{ study_class.join_code }}</strong>
+      <button type="button" class="study-copy" data-copy="{{ study_class.join_code }}">Copy</button>
+    </div>
+    {% endif %}
+  </header>
+
+  <div class="study-toggle study-class-tabs" role="tablist" aria-label="Class sections">
+    <button type="button" role="tab" id="tab-stream" aria-controls="panel-stream" data-study-tab="panel-stream" aria-selected="{{ 'true' if tab == 'stream' else 'false' }}">&#128227; Stream</button>
+    <button type="button" role="tab" id="tab-practice" aria-controls="panel-practice" data-study-tab="panel-practice" aria-selected="{{ 'true' if tab == 'practice' else 'false' }}">&#128221; Practice</button>
+    {% if staff %}
+    <button type="button" role="tab" id="tab-people" aria-controls="panel-people" data-study-tab="panel-people" aria-selected="{{ 'true' if tab == 'people' else 'false' }}">&#128101; Students ({{ roster|length }})</button>
+    <button type="button" role="tab" id="tab-settings" aria-controls="panel-settings" data-study-tab="panel-settings" aria-selected="{{ 'true' if tab == 'settings' else 'false' }}">&#9881;&#65039; Settings</button>
+    {% endif %}
+  </div>
+
+  <section class="study-panel" id="panel-stream" role="tabpanel" aria-labelledby="tab-stream"{% if tab != 'stream' %} hidden{% endif %}>
+    {% if staff %}
+    <details class="study-create"{% if not posts %} open{% endif %}>
+      <summary class="button button-secondary">+ Post an announcement or lesson</summary>
+      <form class="study-form" method="post" action="{{ url_for('study_add_post', class_id=study_class.id) }}">
+        <label>Title <input name="title" maxlength="120" required placeholder="e.g. Week 1: What do surgeons do?"></label>
+        <label>Message <textarea name="body" rows="4" maxlength="5000"></textarea></label>
+        <label>Link (optional: slides, video or reading) <input name="link_url" maxlength="500" placeholder="https://"></label>
+        <button class="button button-primary" type="submit">Post</button>
+      </form>
+    </details>
+    {% endif %}
+    {% for post in posts %}
+    <article class="study-post">
+      <header><strong>{{ post.title }}</strong><small>{{ authors[post.author_id].first_name if post.author_id in authors else 'Teacher' }} &middot; {{ post.created_at.strftime('%b %d, %Y') }}</small></header>
+      {% if post.body %}<p>{{ post.body }}</p>{% endif %}
+      {% if post.link_url %}<a class="study-post-link" href="{{ post.link_url }}" target="_blank" rel="noopener">&#128279; Open link</a>{% endif %}
+      {% if staff %}
+      <form method="post" action="{{ url_for('study_delete_post', class_id=study_class.id, post_id=post.id) }}" onsubmit="return confirm('Delete this post?')"><button class="danger-btn" type="submit">Delete</button></form>
+      {% endif %}
+    </article>
+    {% else %}
+    <p class="study-empty">{% if staff %}Nothing posted yet. Your posts show here for every student in the class.{% else %}Your teacher hasn&rsquo;t posted anything yet.{% endif %}</p>
+    {% endfor %}
+  </section>
+
+  <section class="study-panel" id="panel-practice" role="tabpanel" aria-labelledby="tab-practice"{% if tab != 'practice' %} hidden{% endif %}>
+    <div class="study-practice-head">
+      <div>
+        <h2>Class practice</h2>
+        <p class="study-fine">{{ questions|length }} question{{ '' if questions|length == 1 else 's' }}{% if progress %} &middot; you&rsquo;ve tried {{ progress.done }}{% if progress.accuracy is not none %} &middot; {{ progress.accuracy }}% right{% endif %}{% endif %}</p>
+      </div>
+      {% if questions %}<a class="button button-primary" href="{{ url_for('study_practice', **{'class': study_class.id}) }}">Start practice</a>{% endif %}
+    </div>
+    {% if staff %}
+    <details class="study-create"{% if not questions %} open{% endif %}>
+      <summary class="button button-secondary">+ Add a question for this class</summary>
+      {% with class_id=study_class.id, default_subject=study_class.subject, form_id='class' %}{% include '_study_question_form.html' %}{% endwith %}
+    </details>
+    {% if questions %}
+    <ul class="study-question-list">
+      {% for question in questions %}
+      <li><span>{{ loop.index }}. {{ question.prompt|truncate(110) }} <small>Answer: {{ question.choices[question.answer] }}</small></span>
+        <form method="post" action="{{ url_for('study_delete_question', question_id=question.id) }}" onsubmit="return confirm('Delete this question?')"><button class="danger-btn" type="submit">Delete</button></form></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% elif not questions %}
+    <p class="study-empty">No class questions yet. You can still practice every career field from the <a href="{{ url_for('study_home') }}">Study page</a>.</p>
+    {% endif %}
+    {% if not staff %}
+    <form class="study-leave" method="post" action="{{ url_for('study_leave_class', class_id=study_class.id) }}" onsubmit="return confirm('Leave this class? You can join again with the code.')"><button class="danger-btn" type="submit">Leave class</button></form>
+    {% endif %}
+  </section>
+
+  {% if staff %}
+  <section class="study-panel" id="panel-people" role="tabpanel" aria-labelledby="tab-people"{% if tab != 'people' %} hidden{% endif %}>
+    <h2>Students</h2>
+    <p class="study-fine">Only you{% if role == 'teacher' %} (and the MELTS officer){% endif %} can see this list. Students join with the code <b>{{ study_class.join_code }}</b>.</p>
+    {% if roster %}
+    <div class="study-table-wrap">
+      <table class="study-table">
+        <thead><tr><th scope="col">Student</th><th scope="col">Joined</th><th scope="col">Class questions tried</th><th scope="col">Right</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead>
+        <tbody>
+          {% for row in roster %}
+          <tr>
+            <td>{{ row.user.first_name }} {{ row.user.last_name }}</td>
+            <td>{{ row.joined.strftime('%b %d') }}</td>
+            <td>{{ row.done }} / {{ questions|length }}</td>
+            <td>{{ (row.accuracy|string + '%') if row.accuracy is not none else '—' }}</td>
+            <td><form method="post" action="{{ url_for('study_remove_student', class_id=study_class.id, user_id=row.user.id) }}" onsubmit='return confirm({{ ("Remove " ~ row.user.first_name ~ " from this class?")|tojson }})'><button class="danger-btn" type="submit">Remove</button></form></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="study-empty">No students yet. Share the code <b>{{ study_class.join_code }}</b>. Students type it in &ldquo;Join a class&rdquo; on their Study page.</p>
+    {% endif %}
+  </section>
+
+  <section class="study-panel" id="panel-settings" role="tabpanel" aria-labelledby="tab-settings"{% if tab != 'settings' %} hidden{% endif %}>
+    <h2>Settings</h2>
+    <form class="study-setting" method="post" action="{{ url_for('study_new_code', class_id=study_class.id) }}" onsubmit="return confirm('Make a new code? The old one will stop working (students already in the class stay in it).')">
+      <div><strong>Class code: {{ study_class.join_code }}</strong><small>Make a new code if the old one was shared with the wrong people.</small></div>
+      <button class="button button-secondary" type="submit">Make a new code</button>
+    </form>
+    <form class="study-setting" method="post" action="{{ url_for('study_delete_class', class_id=study_class.id) }}" onsubmit="return confirm('Delete this class, its posts and its questions? This can\'t be undone.')">
+      <div><strong>Delete this class</strong><small>Removes its posts, its practice questions and its student list.</small></div>
+      <button class="danger-btn" type="submit">Delete class</button>
+    </form>
+  </section>
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='study.js') }}"></script>
+{% endblock %}

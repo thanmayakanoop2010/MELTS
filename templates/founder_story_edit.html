@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}MELTS | Edit About story{% endblock %}
+{% block content %}
+<section class="auth-shell">
+  <div class="auth-card wide-card">
+    <p class="eyebrow">about page</p>
+    <h1>&#9998; Your story</h1>
+    <p class="form-help">This is the section at the bottom of the About page. It shows on this site and on themeltsprogram.com.</p>
+    <form method="post" enctype="multipart/form-data">
+      <label for="photo">Your photo</label>
+      {% if story.photo %}<p class="form-help">Now showing: <img class="founder-edit-thumb" src="{{ story.photo }}" alt="Your current About photo">{% if not saved.photo %} (from your Our Team card){% endif %}</p>{% endif %}
+      <input type="file" id="photo" name="photo" accept="image/*,.heic,.heif" data-crop="circle">
+      {% if saved.photo %}
+      <label class="founder-edit-check"><input type="checkbox" name="remove_photo" value="1"> Go back to my Our Team photo</label>
+      {% endif %}
+
+      <label for="title">Title</label>
+      <input id="title" name="title" maxlength="160" value="{{ saved.title }}" placeholder="{{ default_title }}">
+
+      <label for="story">Your story</label>
+      <textarea id="story" name="story" rows="16" maxlength="8000" required>{{ story_text }}</textarea>
+      <small class="form-help">Leave an empty line between paragraphs.</small>
+
+      <label for="sign">Signed as</label>
+      <input id="sign" name="sign" maxlength="160" value="{{ saved.sign }}" placeholder="{{ story.sign }}">
+      <small class="form-help">Leave empty to use your name and position from Our Team.</small>
+
+      <button class="button button-primary full-width" type="submit">Save story</button>
+    </form>
+    <p class="auth-link"><a href="{{ url_for('about') }}">Back to About</a></p>
+  </div>
+</section>
+{% endblock %}

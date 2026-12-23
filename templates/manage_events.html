@@ -4,7 +4,7 @@
 <section class="auth-shell">
   <div class="auth-card wide-card">
     <p class="eyebrow">calendar management</p>
-    <h1>Add a MELTS event</h1>
+    <h1>Add an event to the calendar</h1>
     <form method="post">
       <label for="title">Event title</label>
       <input type="text" id="title" name="title" required>
@@ -15,13 +15,16 @@
       <div class="form-grid two-col">
         <div>
           <label for="date">Date</label>
-          <input type="date" id="date" name="date" required>
+          <input type="date" id="date" name="date" value="{{ preset_date }}" required>
         </div>
         <div>
-          <label for="location">Location</label>
-          <input type="text" id="location" name="location">
+          <label for="start_time">Start time (optional)</label>
+          <input type="time" id="start_time" name="start_time">
         </div>
       </div>
+
+      <label for="location">Location</label>
+      <input type="text" id="location" name="location" placeholder="e.g. Cox Mill High School library">
 
       <div class="form-grid two-col">
         <div>
@@ -42,6 +45,7 @@
 
       <button class="button button-primary full-width" type="submit">Save event</button>
     </form>
+    <p class="auth-link"><a href="{{ url_for('events') }}">Back to Events &amp; News</a></p>
   </div>
 </section>
 {% endblock %}

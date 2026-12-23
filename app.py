@@ -135,6 +135,7 @@ class Event(db.Model):
     location = db.Column(db.String(120), default="")
     audience = db.Column(db.String(40), default="all")
     department = db.Column(db.String(80), default="General")
+    start_time = db.Column(db.String(10), default="")
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     created_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
 
@@ -298,6 +299,84 @@ class ChatGroupMember(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     group_id = db.Column(db.Integer, db.ForeignKey("chat_groups.id"), nullable=False)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+
+
+class StudyClass(db.Model):
+    """A teacher's class in MELTS Study. Students join it with its code."""
+    __tablename__ = "study_classes"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(80), nullable=False)
+    subject = db.Column(db.String(20), nullable=False, default="medicine")
+    description = db.Column(db.Text, default="")
+    join_code = db.Column(db.String(8), unique=True, nullable=False)
+    teacher_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+
+class StudyEnrollment(db.Model):
+    __tablename__ = "study_enrollments"
+    __table_args__ = (db.UniqueConstraint("class_id", "user_id", name="uq_study_enrollment"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    class_id = db.Column(db.Integer, db.ForeignKey("study_classes.id"), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    joined_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+
+class StudyPost(db.Model):
+    """An announcement or lesson a teacher posts to a class."""
+    __tablename__ = "study_posts"
+
+    id = db.Column(db.Integer, primary_key=True)
+    class_id = db.Column(db.Integer, db.ForeignKey("study_classes.id"), nullable=False)
+    author_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    title = db.Column(db.String(120), nullable=False)
+    body = db.Column(db.Text, default="")
+    link_url = db.Column(db.String(500), default="")
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+
+class StudyQuestion(db.Model):
+    """A multiple-choice practice question. class_id empty = in everyone's question bank."""
+    __tablename__ = "study_questions"
+
+    id = db.Column(db.Integer, primary_key=True)
+    subject = db.Column(db.String(20), nullable=False)
+    topic = db.Column(db.String(60), default="")
+    prompt = db.Column(db.Text, nullable=False)
+    choices_json = db.Column(db.Text, nullable=False)
+    answer = db.Column(db.Integer, nullable=False)
+    explanation = db.Column(db.Text, default="")
+    class_id = db.Column(db.Integer, db.ForeignKey("study_classes.id"), nullable=True)
+    created_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+    starter_key = db.Column(db.String(20), unique=True, nullable=True)
+    hidden = db.Column(db.Boolean, default=False, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+    @property
+    def choices(self):
+        return json.loads(self.choices_json or "[]")
+
+
+class StudyAttempt(db.Model):
+    __tablename__ = "study_attempts"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    question_id = db.Column(db.Integer, db.ForeignKey("study_questions.id"), nullable=False)
+    choice = db.Column(db.Integer, nullable=False)
+    correct = db.Column(db.Boolean, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+
+class StudySave(db.Model):
+    __tablename__ = "study_saves"
+    __table_args__ = (db.UniqueConstraint("user_id", "question_id", name="uq_study_save"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    question_id = db.Column(db.Integer, db.ForeignKey("study_questions.id"), nullable=False)
 
 
 class ContactMessage(db.Model):
@@ -521,6 +600,7 @@ ROLE_LABELS = {
     "executive_member": "Executive",
     "outreach_member": "Outreach",
     "department_member": "Department",
+    "teacher": "Teacher",
     "social_media_manager": "Social Media Manager",
     "student": "Student",
     "parent": "Parent",
@@ -531,7 +611,7 @@ ROLE_LABELS = {
 # activities for every department. Outreach and Department: My List and chat.
 # Students: My List only.
 CHAT_ROLES = {"officer", "executive_member", "outreach_member", "department_member"}
-TEAM_ROLES = ("executive_member", "outreach_member", "department_member")
+TEAM_ROLES = ("executive_member", "outreach_member", "department_member", "teacher")
 EDITOR_ROLES = {"officer", "executive_member"}
 
 
@@ -602,7 +682,7 @@ PUBLIC_COPIES = {
     "divisions": "explore.html",
     "team_page": "team.html",
     "impact": "impact.html",
-    "workshops": "workshops.html",
+    "events": "events.html",
     "career_quiz": "quiz.html",
     "contact": "contact.html",
 }
@@ -624,6 +704,7 @@ def robots_txt():
         "Disallow: /admin",
         "Disallow: /api/",
         "Disallow: /chat",
+        "Disallow: /study/",
         "Disallow: /dashboard",
         "Disallow: /profile",
         "Disallow: /members",
@@ -700,9 +781,83 @@ def home():
 @app.route("/about")
 def about():
     content = SiteContent.query.filter_by(key="about").first()
-    founder = TeamMember.query.filter_by(team_group="president").order_by(
+    return render_template("about.html", content=content, founder=founder_story())
+
+
+DEFAULT_FOUNDER_TITLE = "How MELTS Started"
+DEFAULT_FOUNDER_STORY = (
+    "I started MELTS because I remember feeling like I was constantly falling behind in school, not academically, "
+    "but in knowing what I wanted to do with my future. It seemed like everyone around me already had a plan, knew "
+    "what career they wanted to pursue, and had opportunities that helped them explore those interests. Meanwhile, "
+    "my own exposure to different career paths was limited, and for a long time, I believed engineering was my only "
+    "realistic option. I didn’t know how many possibilities existed beyond what I saw in my classes or heard "
+    "about at school.\n\n"
+    "I eventually realized that I wasn’t the only student experiencing this uncertainty. Many younger students, "
+    "especially those without access to expensive extracurricular programs or career exploration opportunities, "
+    "might never discover interests they didn’t even know they had.\n\n"
+    "I created MELTS (Medicine, Engineering, Law, Technology, and Science) to change that. I wanted to build the kind "
+    "of program I wish I had growing up, one that introduces students to different fields early, encourages "
+    "curiosity, and shows them that they don’t have to have their entire future figured out to start exploring it."
+)
+
+
+def founder_settings():
+    row = SiteContent.query.filter_by(key="founder_story").first()
+    try:
+        saved = json.loads(row.content) if row and row.content else {}
+    except ValueError:
+        saved = {}
+    return row, {"title": (row.title if row else "") or "", "story": saved.get("story", ""),
+                 "sign": saved.get("sign", ""), "photo": saved.get("photo", "")}
+
+
+def founder_story():
+    """The About page's founder section. Anything the officer hasn't set falls back to
+    the story above and the president's photo and name from Our Team."""
+    _, saved = founder_settings()
+    president = TeamMember.query.filter_by(team_group="president").order_by(
         TeamMember.display_order.asc(), TeamMember.created_at.asc()).first()
-    return render_template("about.html", content=content, founder=founder)
+    name = president.name if president else ""
+    default_sign = (f"{name}, {president.position}" if president and president.position else name) or "The founder of MELTS"
+    story = saved["story"] or DEFAULT_FOUNDER_STORY
+    return {
+        "title": saved["title"] or DEFAULT_FOUNDER_TITLE,
+        "paragraphs": [part.strip() for part in re.split(r"\n\s*\n", story) if part.strip()],
+        "sign": saved["sign"] or default_sign,
+        "photo": saved["photo"] or (president.image_url if president else ""),
+        "name": name,
+        "initial": (name[:1] or "M").upper(),
+    }
+
+
+@app.route("/admin/about-story", methods=["GET", "POST"])
+@login_required
+@role_required("officer")
+def edit_founder_story():
+    row, saved = founder_settings()
+    if request.method == "POST":
+        photo = store_picture(request.files.get("photo"), max_size=1000)
+        if photo is None:
+            db.session.rollback()
+            flash("That file isn't a picture we can open. Try a photo from your phone or computer.", "error")
+            return redirect(url_for("edit_founder_story"))
+        if photo or request.form.get("remove_photo") == "1":
+            delete_stored_file(saved["photo"])
+            saved["photo"] = photo or ""
+        story = (request.form.get("story") or "").strip()[:8000]
+        sign = one_line(request.form.get("sign"), 160)
+        title = one_line(request.form.get("title"), 160)
+        payload = json.dumps({"story": "" if story == DEFAULT_FOUNDER_STORY else story, "sign": sign, "photo": saved["photo"]})
+        if not row:
+            db.session.add(SiteContent(key="founder_story", title=title, content=payload))
+        else:
+            row.title, row.content, row.updated_at = title, payload, datetime.utcnow()
+        db.session.commit()
+        flash("Your About story was saved!", "success")
+        return redirect(url_for("about") + "#founder-story-title")
+    story = founder_story()
+    return render_template("founder_story_edit.html", saved=saved, story=story,
+                           story_text="\n\n".join(story["paragraphs"]), default_title=DEFAULT_FOUNDER_TITLE)
 
 
 @app.route("/divisions")
@@ -742,7 +897,17 @@ def career_detail(career_id):
 
 @app.route("/impact")
 def impact():
-    return render_template("impact.html", statistics=impact_cards())
+    """Impact and Workshops, together on one page."""
+    content = SiteContent.query.filter_by(key="workshops").first()
+    workshop_count, participants_reached = workshop_numbers()
+    return render_template(
+        "impact.html",
+        statistics=impact_cards(),
+        content=content,
+        workshops=Workshop.query.order_by(Workshop.date.desc()).all(),
+        workshop_count=workshop_count,
+        participants_reached=participants_reached,
+    )
 
 
 @app.route("/join")
@@ -752,16 +917,7 @@ def join():
 
 @app.route("/workshops")
 def workshops():
-    content = SiteContent.query.filter_by(key="workshops").first()
-    workshop_list = Workshop.query.order_by(Workshop.date.desc()).all()
-    workshop_count, participants_reached = workshop_numbers()
-    return render_template(
-        "workshops.html",
-        content=content,
-        workshops=workshop_list,
-        workshop_count=workshop_count,
-        participants_reached=participants_reached,
-    )
+    return redirect(url_for("impact") + "#workshops", 301)
 
 
 @app.route("/workshops/manage", methods=["GET", "POST"])
@@ -793,7 +949,7 @@ def manage_workshops():
         ))
         db.session.commit()
         flash("Workshop added.", "success")
-        return redirect(url_for("workshops"))
+        return redirect(url_for("impact") + "#workshops")
     return render_template("manage_workshops.html")
 
 
@@ -808,7 +964,7 @@ def delete_workshop(workshop_id):
         flash("Workshop removed.", "success")
     else:
         flash("Workshop not found.", "error")
-    return redirect(url_for("workshops"))
+    return redirect(url_for("impact") + "#workshops")
 
 
 @app.route("/career-quiz")
@@ -974,8 +1130,7 @@ def team_department(department):
 
 @app.route("/news")
 def news():
-    posts = Post.query.filter_by(status="published").order_by(Post.created_at.desc()).all()
-    return render_template("news.html", posts=posts)
+    return redirect(url_for("events") + "#news", 301)
 
 
 @app.route("/funding")
@@ -985,10 +1140,41 @@ def funding():
     return render_template("funding.html", campaigns=campaigns, total_raised=total_raised)
 
 
+@app.template_filter("nice_time")
+def nice_time(value):
+    """'14:30' -> '2:30 PM'."""
+    try:
+        hour, minute = (int(part) for part in str(value).split(":"))
+    except ValueError:
+        return value or ""
+    return f"{(hour + 11) % 12 + 1}:{minute:02d} {'AM' if hour < 12 else 'PM'}"
+
+
+def event_card(event):
+    return {
+        "id": event.id,
+        "title": event.title,
+        "description": event.description,
+        "date": event.date.isoformat(),
+        "time": event.start_time or "",
+        "location": event.location or "",
+    }
+
+
 @app.route("/events")
 def events():
-    event_list = Event.query.order_by(Event.date.asc()).all()
-    return render_template("events.html", events=event_list)
+    """Events and News, together: a calendar of events plus the latest news posts."""
+    event_list = Event.query.order_by(Event.date.asc(), Event.start_time.asc()).all()
+    today = datetime.utcnow().date()
+    return render_template(
+        "events.html",
+        events=event_list,
+        upcoming=[event for event in event_list if event.date >= today],
+        past=[event for event in reversed(event_list) if event.date < today][:6],
+        calendar_events=[event_card(event) for event in event_list],
+        posts=Post.query.filter_by(status="published").order_by(Post.created_at.desc()).all(),
+        can_post_news=current_user.is_authenticated and current_user.role in {"officer", "social_media_manager"},
+    )
 
 
 CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "melts.program@gmail.com")
@@ -1205,6 +1391,9 @@ def dashboard():
 
     if current_user.role in {"outreach_member", "department_member"}:
         return redirect(url_for("member_chat") if chat_enabled() else url_for("my_list"))
+
+    if current_user.role == "teacher":
+        return redirect(url_for("study_home"))
 
     if current_user.role == "social_media_manager":
         return redirect(url_for("content_dashboard"))
@@ -1532,7 +1721,7 @@ def create_post():
         db.session.commit()
         flash("Your post has been saved.", "success")
         if return_to == "news":
-            return redirect(url_for("news"))
+            return redirect(url_for("events") + "#news")
         if return_to.startswith("division:"):
             slug = return_to.split(":", 1)[1]
             division = DivisionPage.query.filter_by(slug=slug).first()
@@ -1562,6 +1751,9 @@ def manage_events():
         description = request.form.get("description", "").strip()
         date = request.form.get("date", "")
         location = request.form.get("location", "").strip()
+        start_time = request.form.get("start_time", "").strip()
+        if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", start_time):
+            start_time = ""
         audience = request.form.get("audience", "all")
         department = request.form.get("department", "General").strip()
 
@@ -1576,14 +1768,16 @@ def manage_events():
             location=location,
             audience=audience,
             department=department,
+            start_time=start_time,
             created_by=current_user.id,
         )
         db.session.add(event)
         db.session.commit()
-        flash("Event created successfully.", "success")
-        return redirect(url_for("events"))
+        flash("Event added to the calendar!", "success")
+        return redirect(url_for("events", month=event.date.strftime("%Y-%m")))
 
-    return render_template("manage_events.html")
+    preset = request.args.get("date", "")
+    return render_template("manage_events.html", preset_date=preset if re.fullmatch(r"\d{4}-\d{2}-\d{2}", preset) else "")
 
 
 @app.route("/funding/manage", methods=["GET", "POST"])
@@ -1703,11 +1897,11 @@ def delete_post(post_id):
     post = db.session.get(Post, post_id)
     if not post:
         flash("Post not found.", "error")
-        return redirect(url_for("news"))
+        return redirect(url_for("events") + "#news")
     db.session.delete(post)
     db.session.commit()
     flash("Post deleted.", "success")
-    return redirect(url_for("news"))
+    return redirect(url_for("events") + "#news")
 
 
 @app.route("/event/<int:event_id>/delete", methods=["POST"])
@@ -2381,6 +2575,14 @@ def api_site_info():
         ],
         "divisions": {},
         "team": team_feed(),
+        "events": [event_card(event) for event in Event.query.order_by(Event.date.asc(), Event.start_time.asc()).all()],
+        "news": [
+            {"title": post.title, "content": post.content, "category": post.category,
+             "imageUrl": absolute_url(post.image_url), "date": post.created_at.date().isoformat() if post.created_at else ""}
+            for post in Post.query.filter_by(status="published").order_by(Post.created_at.desc()).limit(12)
+        ],
+        "founder": {**{k: v for k, v in founder_story().items() if k in {"title", "paragraphs", "sign"}},
+                    "imageUrl": absolute_url(founder_story()["photo"])},
     }
     for name in DIVISION_NAMES:
         data["divisions"][name.lower()] = {
@@ -2547,6 +2749,455 @@ def seed_careers_and_impact():
             db.session.add(ImpactStatistic(label=label, value=value, display_order=index))
 
 
+# ---------------------------------------------------------------------------
+# MELTS Study: practice questions for every career field and the SAT, plus
+# teachers' classes. Students join a class with its code. Only the class's
+# teacher (and the officer, if needed) can see who is in it.
+# ---------------------------------------------------------------------------
+from study_questions import QUESTIONS as STARTER_QUESTIONS, SUBJECTS as STUDY_SUBJECT_ROWS
+
+STUDY_SUBJECTS = {
+    slug: {"slug": slug, "name": name, "group": group, "icon": icon, "color": color}
+    for slug, name, group, icon, color in STUDY_SUBJECT_ROWS
+}
+CAREER_SUBJECTS = [slug for slug, row in STUDY_SUBJECTS.items() if row["group"] == "careers"]
+SAT_SUBJECTS = [slug for slug, row in STUDY_SUBJECTS.items() if row["group"] == "sat"]
+JOIN_CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+
+def seed_study_questions():
+    have = {row[0] for row in db.session.query(StudyQuestion.starter_key).filter(StudyQuestion.starter_key.isnot(None))}
+    for item in STARTER_QUESTIONS:
+        if item["key"] in have:
+            continue
+        db.session.add(StudyQuestion(
+            subject=item["subject"], topic=item["topic"], prompt=item["prompt"],
+            choices_json=json.dumps(item["choices"]), answer=item["answer"],
+            explanation=item["explanation"], starter_key=item["key"],
+        ))
+
+
+def is_teacher(user):
+    return user.is_authenticated and user.role == "teacher" and user.approved
+
+
+def can_teach(user):
+    return user.is_authenticated and (user.role == "officer" or is_teacher(user))
+
+
+def class_role(study_class, user):
+    """'teacher', 'officer', 'student' or None for this person in this class."""
+    if not user.is_authenticated:
+        return None
+    if study_class.teacher_id == user.id:
+        return "teacher"
+    if user.role == "officer":
+        return "officer"
+    if StudyEnrollment.query.filter_by(class_id=study_class.id, user_id=user.id).first():
+        return "student"
+    return None
+
+
+def get_study_class(class_id, staff=False):
+    study_class = db.session.get(StudyClass, class_id)
+    role = class_role(study_class, current_user) if study_class else None
+    # 404 (not 403) so nobody can find out which classes exist.
+    if not role or (staff and role == "student"):
+        abort(404)
+    return study_class, role
+
+
+def my_class_ids(user):
+    taught = [row.id for row in StudyClass.query.filter_by(teacher_id=user.id)]
+    joined = [row.class_id for row in StudyEnrollment.query.filter_by(user_id=user.id)]
+    return set(taught) | set(joined)
+
+
+def visible_questions(user):
+    query = StudyQuestion.query.filter(StudyQuestion.hidden.is_(False))
+    if user.role == "officer":
+        return query
+    ids = my_class_ids(user)
+    if not ids:
+        return query.filter(StudyQuestion.class_id.is_(None))
+    return query.filter(or_(StudyQuestion.class_id.is_(None), StudyQuestion.class_id.in_(ids)))
+
+
+def new_join_code():
+    while True:
+        code = "".join(secrets.choice(JOIN_CODE_LETTERS) for _ in range(6))
+        if not StudyClass.query.filter_by(join_code=code).first():
+            return code
+
+
+def latest_results(user_id, question_ids=None):
+    """{question_id: was the latest try right?} plus (tries, right tries)."""
+    query = StudyAttempt.query.filter_by(user_id=user_id)
+    if question_ids is not None:
+        if not question_ids:
+            return {}, 0, 0
+        query = query.filter(StudyAttempt.question_id.in_(question_ids))
+    latest, tries, right = {}, 0, 0
+    for attempt in query.order_by(StudyAttempt.created_at.asc(), StudyAttempt.id.asc()):
+        latest[attempt.question_id] = attempt.correct
+        tries += 1
+        right += 1 if attempt.correct else 0
+    return latest, tries, right
+
+
+def percent(part, whole):
+    return round(100 * part / whole) if whole else None
+
+
+def study_stats(user):
+    latest, tries, right = latest_results(user.id)
+    return {
+        "attempted": len(latest),
+        "accuracy": percent(right, tries),
+        "saved": StudySave.query.filter_by(user_id=user.id).count(),
+        "errors": sum(1 for ok in latest.values() if not ok),
+        "latest": latest,
+    }
+
+
+def class_card(study_class, role=None):
+    subject = STUDY_SUBJECTS.get(study_class.subject, STUDY_SUBJECTS["medicine"])
+    teacher = db.session.get(User, study_class.teacher_id)
+    return {
+        "row": study_class,
+        "subject": subject,
+        "teacher": f"{teacher.first_name} {teacher.last_name}" if teacher else "Teacher",
+        "students": StudyEnrollment.query.filter_by(class_id=study_class.id).count(),
+        "questions": StudyQuestion.query.filter_by(class_id=study_class.id, hidden=False).count(),
+        "role": role,
+    }
+
+
+def problem_of_the_day():
+    rows = StudyQuestion.query.filter(StudyQuestion.hidden.is_(False), StudyQuestion.class_id.is_(None)).order_by(StudyQuestion.id.asc()).all()
+    return rows[datetime.utcnow().date().toordinal() % len(rows)] if rows else None
+
+
+@app.route("/study")
+def study_home():
+    if not current_user.is_authenticated:
+        return render_template("study_home.html", guest=True, subjects=STUDY_SUBJECTS)
+    stats = study_stats(current_user)
+    counts = dict(
+        visible_questions(current_user).filter(StudyQuestion.class_id.is_(None))
+        .with_entities(StudyQuestion.subject, db.func.count(StudyQuestion.id)).group_by(StudyQuestion.subject).all()
+    )
+    subject_of = dict(StudyQuestion.query.filter(StudyQuestion.id.in_(list(stats["latest"]) or [-1]))
+                      .with_entities(StudyQuestion.id, StudyQuestion.subject).all())
+    journey = []
+    for slug, subject in STUDY_SUBJECTS.items():
+        done = [qid for qid in stats["latest"] if subject_of.get(qid) == slug]
+        right = sum(1 for qid in done if stats["latest"][qid])
+        journey.append({**subject, "done": len(done), "right": right, "total": counts.get(slug, 0),
+                        "percent": percent(right, len(done))})
+
+    taught = [class_card(row, "teacher") for row in StudyClass.query.filter_by(teacher_id=current_user.id).order_by(StudyClass.created_at.desc())]
+    joined_ids = [row.class_id for row in StudyEnrollment.query.filter_by(user_id=current_user.id).order_by(StudyEnrollment.joined_at.desc())]
+    joined = [class_card(row, "student") for row in StudyClass.query.filter(StudyClass.id.in_(joined_ids or [-1])).all()]
+    all_classes = []
+    if current_user.role == "officer":
+        all_classes = [class_card(row, "officer") for row in StudyClass.query.order_by(StudyClass.created_at.desc())]
+    my_questions = []
+    if can_teach(current_user):
+        my_questions = StudyQuestion.query.filter_by(created_by=current_user.id, class_id=None, hidden=False).order_by(StudyQuestion.created_at.desc()).all()
+    return render_template(
+        "study_home.html", guest=False, stats=stats, counts=counts, journey=journey,
+        subjects=STUDY_SUBJECTS, career_subjects=CAREER_SUBJECTS, sat_subjects=SAT_SUBJECTS,
+        career_total=sum(counts.get(slug, 0) for slug in CAREER_SUBJECTS),
+        sat_total=sum(counts.get(slug, 0) for slug in SAT_SUBJECTS),
+        potd=problem_of_the_day(), taught=taught, joined=joined, all_classes=all_classes,
+        can_teach=can_teach(current_user), my_questions=my_questions,
+        teacher_waiting=current_user.role == "student" and current_user.requested_role == "teacher",
+    )
+
+
+@app.route("/study/practice")
+@login_required
+def study_practice():
+    subject = request.args.get("subject", "")
+    mode = request.args.get("mode", "all")
+    class_id = request.args.get("class", type=int)
+    question_id = request.args.get("question", type=int)
+    query = visible_questions(current_user)
+    title, back = "All practice questions", url_for("study_home")
+    if class_id:
+        study_class, _ = get_study_class(class_id)
+        query = query.filter(StudyQuestion.class_id == study_class.id)
+        title, back = study_class.name, url_for("study_class", class_id=study_class.id)
+    elif subject == "careers":
+        query = query.filter(StudyQuestion.subject.in_(CAREER_SUBJECTS), StudyQuestion.class_id.is_(None))
+        title = "All careers mix"
+    elif subject == "sat":
+        query = query.filter(StudyQuestion.subject.in_(SAT_SUBJECTS), StudyQuestion.class_id.is_(None))
+        title = "SAT mix"
+    elif subject in STUDY_SUBJECTS:
+        query = query.filter(StudyQuestion.subject == subject, StudyQuestion.class_id.is_(None))
+        title = STUDY_SUBJECTS[subject]["name"]
+    if question_id:
+        query = query.filter(StudyQuestion.id == question_id)
+        title = "Problem of the Day"
+    saved_ids = {row.question_id for row in StudySave.query.filter_by(user_id=current_user.id)}
+    if mode == "saved":
+        query = query.filter(StudyQuestion.id.in_(saved_ids or {-1}))
+        title = "Saved questions" if title == "All practice questions" else f"{title}: saved"
+    elif mode == "errors":
+        latest, _, _ = latest_results(current_user.id)
+        wrong = {qid for qid, ok in latest.items() if not ok}
+        query = query.filter(StudyQuestion.id.in_(wrong or {-1}))
+        title = "Fix my mistakes" if title == "All practice questions" else f"{title}: mistakes"
+    questions = [{
+        "id": row.id,
+        "subject": STUDY_SUBJECTS.get(row.subject, {}).get("name", row.subject),
+        "color": STUDY_SUBJECTS.get(row.subject, {}).get("color", "#c4b0ff"),
+        "topic": row.topic,
+        "prompt": row.prompt,
+        "choices": row.choices,
+        "saved": row.id in saved_ids,
+    } for row in query.order_by(StudyQuestion.id.asc()).all()]
+    return render_template("study_practice.html", title=title, back=back, questions=questions, mode=mode)
+
+
+@app.route("/study/answer", methods=["POST"])
+@login_required
+def study_answer():
+    data = request.get_json(silent=True) or {}
+    try:
+        question_id, choice = int(data.get("question_id")), int(data.get("choice"))
+    except (TypeError, ValueError):
+        return {"error": "Pick an answer first."}, 400
+    question = visible_questions(current_user).filter(StudyQuestion.id == question_id).first()
+    if not question:
+        return {"error": "That question isn't available."}, 404
+    if not 0 <= choice < len(question.choices):
+        return {"error": "Pick one of the answers."}, 400
+    correct = choice == question.answer
+    db.session.add(StudyAttempt(user_id=current_user.id, question_id=question.id, choice=choice, correct=correct))
+    db.session.commit()
+    return {"correct": correct, "answer": question.answer, "explanation": question.explanation}
+
+
+@app.route("/study/save/<int:question_id>", methods=["POST"])
+@login_required
+def study_save(question_id):
+    question = visible_questions(current_user).filter(StudyQuestion.id == question_id).first()
+    if not question:
+        return {"error": "That question isn't available."}, 404
+    existing = StudySave.query.filter_by(user_id=current_user.id, question_id=question.id).first()
+    if existing:
+        db.session.delete(existing)
+    else:
+        db.session.add(StudySave(user_id=current_user.id, question_id=question.id))
+    db.session.commit()
+    return {"saved": not existing}
+
+
+@app.route("/study/join", methods=["POST"])
+@login_required
+def study_join():
+    code = re.sub(r"[^A-Z0-9]", "", request.form.get("code", "").upper())
+    study_class = StudyClass.query.filter_by(join_code=code).first() if code else None
+    if not study_class:
+        flash("We couldn't find a class with that code. Check it with your teacher.", "error")
+        return redirect(url_for("study_home"))
+    if study_class.teacher_id == current_user.id:
+        flash("That's your own class.", "warning")
+    elif not StudyEnrollment.query.filter_by(class_id=study_class.id, user_id=current_user.id).first():
+        db.session.add(StudyEnrollment(class_id=study_class.id, user_id=current_user.id))
+        db.session.commit()
+        flash(f"You joined {study_class.name}!", "success")
+    return redirect(url_for("study_class", class_id=study_class.id))
+
+
+@app.route("/study/classes", methods=["POST"])
+@login_required
+def study_create_class():
+    if not can_teach(current_user):
+        abort(403)
+    name = one_line(request.form.get("name"), 80)
+    subject = request.form.get("subject", "")
+    if not name or subject not in STUDY_SUBJECTS:
+        flash("Give your class a name and pick a subject.", "error")
+        return redirect(url_for("study_home"))
+    study_class = StudyClass(name=name, subject=subject, teacher_id=current_user.id, join_code=new_join_code(),
+                             description=(request.form.get("description") or "").strip()[:1000])
+    db.session.add(study_class)
+    db.session.commit()
+    flash(f"Your class is ready! Students join it with the code {study_class.join_code}.", "success")
+    return redirect(url_for("study_class", class_id=study_class.id))
+
+
+@app.route("/study/class/<int:class_id>")
+@login_required
+def study_class(class_id):
+    study_class, role = get_study_class(class_id)
+    staff = role in {"teacher", "officer"}
+    posts = StudyPost.query.filter_by(class_id=study_class.id).order_by(StudyPost.created_at.desc()).all()
+    questions = StudyQuestion.query.filter_by(class_id=study_class.id, hidden=False).order_by(StudyQuestion.created_at.asc()).all()
+    question_ids = [row.id for row in questions]
+    roster, progress = [], None
+    if staff:
+        for enrollment in StudyEnrollment.query.filter_by(class_id=study_class.id).order_by(StudyEnrollment.joined_at.asc()):
+            student = db.session.get(User, enrollment.user_id)
+            if not student:
+                continue
+            latest, tries, right = latest_results(student.id, question_ids)
+            roster.append({"user": student, "joined": enrollment.joined_at, "done": len(latest),
+                           "accuracy": percent(right, tries)})
+    else:
+        latest, tries, right = latest_results(current_user.id, question_ids)
+        progress = {"done": len(latest), "accuracy": percent(right, tries)}
+    return render_template(
+        "study_class.html", card=class_card(study_class, role), study_class=study_class, role=role, staff=staff,
+        posts=posts, questions=questions, roster=roster, progress=progress, subjects=STUDY_SUBJECTS,
+        authors={user.id: user for user in User.query.filter(User.id.in_({post.author_id for post in posts} or {-1}))},
+    )
+
+
+@app.route("/study/class/<int:class_id>/posts", methods=["POST"])
+@login_required
+def study_add_post(class_id):
+    study_class, _ = get_study_class(class_id, staff=True)
+    title = one_line(request.form.get("title"), 120)
+    link = (request.form.get("link_url") or "").strip()[:500]
+    if link and not re.match(r"^https?://", link):
+        link = "https://" + link
+    if not title:
+        flash("Give your post a title.", "error")
+    else:
+        db.session.add(StudyPost(class_id=study_class.id, author_id=current_user.id, title=title,
+                                 body=(request.form.get("body") or "").strip()[:5000], link_url=link))
+        db.session.commit()
+        flash("Posted to your class.", "success")
+    return redirect(url_for("study_class", class_id=study_class.id))
+
+
+@app.route("/study/class/<int:class_id>/posts/<int:post_id>/delete", methods=["POST"])
+@login_required
+def study_delete_post(class_id, post_id):
+    study_class, _ = get_study_class(class_id, staff=True)
+    post = StudyPost.query.filter_by(id=post_id, class_id=study_class.id).first_or_404()
+    db.session.delete(post)
+    db.session.commit()
+    flash("Post deleted.", "success")
+    return redirect(url_for("study_class", class_id=study_class.id))
+
+
+@app.route("/study/class/<int:class_id>/students/<int:user_id>/remove", methods=["POST"])
+@login_required
+def study_remove_student(class_id, user_id):
+    study_class, _ = get_study_class(class_id, staff=True)
+    enrollment = StudyEnrollment.query.filter_by(class_id=study_class.id, user_id=user_id).first_or_404()
+    db.session.delete(enrollment)
+    db.session.commit()
+    flash("Student removed from the class.", "success")
+    return redirect(url_for("study_class", class_id=study_class.id, tab="people"))
+
+
+@app.route("/study/class/<int:class_id>/code", methods=["POST"])
+@login_required
+def study_new_code(class_id):
+    study_class, _ = get_study_class(class_id, staff=True)
+    study_class.join_code = new_join_code()
+    db.session.commit()
+    flash(f"New class code: {study_class.join_code}. The old code no longer works.", "success")
+    return redirect(url_for("study_class", class_id=study_class.id, tab="settings"))
+
+
+def delete_study_question(question):
+    if question.starter_key:
+        question.hidden = True  # starter questions are hidden, so they don't come back on restart
+        return
+    StudyAttempt.query.filter_by(question_id=question.id).delete()
+    StudySave.query.filter_by(question_id=question.id).delete()
+    db.session.delete(question)
+
+
+@app.route("/study/class/<int:class_id>/delete", methods=["POST"])
+@login_required
+def study_delete_class(class_id):
+    study_class, _ = get_study_class(class_id, staff=True)
+    for question in StudyQuestion.query.filter_by(class_id=study_class.id).all():
+        delete_study_question(question)
+    StudyPost.query.filter_by(class_id=study_class.id).delete()
+    StudyEnrollment.query.filter_by(class_id=study_class.id).delete()
+    name = study_class.name
+    db.session.delete(study_class)
+    db.session.commit()
+    flash(f"{name} was deleted.", "success")
+    return redirect(url_for("study_home"))
+
+
+@app.route("/study/class/<int:class_id>/leave", methods=["POST"])
+@login_required
+def study_leave_class(class_id):
+    study_class, role = get_study_class(class_id)
+    enrollment = StudyEnrollment.query.filter_by(class_id=study_class.id, user_id=current_user.id).first()
+    if enrollment:
+        db.session.delete(enrollment)
+        db.session.commit()
+        flash(f"You left {study_class.name}.", "success")
+    return redirect(url_for("study_home"))
+
+
+@app.route("/study/questions", methods=["POST"])
+@login_required
+def study_add_question():
+    if not can_teach(current_user):
+        abort(403)
+    class_id = request.form.get("class_id", type=int)
+    back = url_for("study_home")
+    if class_id:
+        study_class, _ = get_study_class(class_id, staff=True)
+        back = url_for("study_class", class_id=study_class.id, tab="practice")
+    subject = request.form.get("subject", "")
+    prompt = (request.form.get("prompt") or "").strip()[:2000]
+    raw = [(request.form.get(f"choice_{index}") or "").strip()[:300] for index in range(4)]
+    answer_raw = request.form.get("answer", type=int)
+    choices, answer = [], None
+    for index, text_value in enumerate(raw):
+        if text_value:
+            if index == answer_raw:
+                answer = len(choices)
+            choices.append(text_value)
+    if subject not in STUDY_SUBJECTS or not prompt or len(choices) < 2 or answer is None:
+        flash("Write the question, at least two answers, and mark which answer is right.", "error")
+        return redirect(back)
+    db.session.add(StudyQuestion(
+        subject=subject, topic=one_line(request.form.get("topic"), 60), prompt=prompt,
+        choices_json=json.dumps(choices), answer=answer,
+        explanation=(request.form.get("explanation") or "").strip()[:2000],
+        class_id=class_id or None, created_by=current_user.id,
+    ))
+    db.session.commit()
+    flash("Question added!", "success")
+    return redirect(back)
+
+
+@app.route("/study/questions/<int:question_id>/delete", methods=["POST"])
+@login_required
+def study_delete_question(question_id):
+    question = db.session.get(StudyQuestion, question_id)
+    if not question:
+        abort(404)
+    allowed = current_user.role == "officer" or question.created_by == current_user.id
+    if question.class_id:
+        study_class = db.session.get(StudyClass, question.class_id)
+        allowed = allowed or (study_class and study_class.teacher_id == current_user.id)
+    if not allowed:
+        abort(403)
+    back = url_for("study_class", class_id=question.class_id, tab="practice") if question.class_id else url_for("study_home")
+    delete_study_question(question)
+    db.session.commit()
+    flash("Question deleted.", "success")
+    return redirect(back)
+
+
+
 with app.app_context():
     db.create_all()
     user_columns = {column["name"] for column in inspect(db.engine).get_columns("users")}
@@ -2571,6 +3222,10 @@ with app.app_context():
         }.items():
             if column_name not in gallery_columns:
                 connection.execute(text(f"ALTER TABLE gallery_images ADD COLUMN {column_name} {column_definition}"))
+    event_columns = {column["name"] for column in inspect(db.engine).get_columns("events")}
+    if "start_time" not in event_columns:
+        with db.engine.begin() as connection:
+            connection.execute(text("ALTER TABLE events ADD COLUMN start_time VARCHAR(10) DEFAULT ''"))
     team_columns = {column["name"] for column in inspect(db.engine).get_columns("team_members")}
     team_column_definitions = {
         "team_group": "VARCHAR(20) DEFAULT 'member'",
@@ -2589,6 +3244,7 @@ with app.app_context():
     seed_site_sections()
     seed_divisions()
     seed_careers_and_impact()
+    seed_study_questions()
     db.session.commit()
 
 

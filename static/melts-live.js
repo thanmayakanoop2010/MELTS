@@ -189,13 +189,29 @@
   // About page: the founder's photo and name come from the president on Our Team.
   function fillFounder(info) {
     const root = document.querySelector("[data-founder]");
-    const founder = info.team && info.team.presidents && info.team.presidents[0];
-    if (!root || !founder) return;
+    const president = info.team && info.team.presidents && info.team.presidents[0];
+    const story = info.founder;
+    if (!root || (!president && !story)) return;
+    const founder = {
+      name: president ? president.name : "",
+      position: president ? president.position : "",
+      imageUrl: story && story.imageUrl ? story.imageUrl : president && president.imageUrl,
+    };
+    if (story) {
+      const title = root.querySelector("[data-founder-title]");
+      if (title && story.title) title.textContent = story.title;
+      const text = root.querySelector("[data-founder-text]");
+      const signLine = root.querySelector("[data-founder-sign]");
+      if (text && signLine && Array.isArray(story.paragraphs) && story.paragraphs.length) {
+        text.replaceChildren(...story.paragraphs.map((part) => make("p", "", part)), signLine);
+      }
+      if (signLine && story.sign) signLine.textContent = "\u2014 " + story.sign;
+    }
     const photo = root.querySelector("[data-founder-photo]");
     if (photo && safeUrl(founder.imageUrl)) {
       const img = document.createElement("img");
       img.src = founder.imageUrl;
-      img.alt = "Photo of " + founder.name + ", founder of MELTS";
+      img.alt = "Photo of " + (founder.name || "the founder") + ", founder of MELTS";
       photo.replaceChildren(img);
     } else if (photo && founder.name) {
       const initial = make("span", "", founder.name.slice(0, 1).toUpperCase());
@@ -203,7 +219,55 @@
       photo.replaceChildren(initial);
     }
     const sign = root.querySelector("[data-founder-sign]");
-    if (sign && founder.name) sign.textContent = "\u2014 " + founder.name + (founder.position ? ", " + founder.position : "");
+    if (!story && sign && founder.name) sign.textContent = "\u2014 " + founder.name + (founder.position ? ", " + founder.position : "");
+  }
+
+  // Events & News page: the calendar, what's coming up, and news posts.
+  function fillEvents(info) {
+    const calendar = document.getElementById("melts-calendar");
+    if (calendar && window.MELTSCalendar && Array.isArray(info.events)) window.MELTSCalendar.mount(calendar, info.events);
+    const upcoming = document.querySelector("[data-upcoming-list]");
+    if (upcoming && Array.isArray(info.events)) {
+      const now = new Date();
+      const today = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+      const soon = info.events.filter((event) => event.date >= today);
+      if (soon.length) {
+        upcoming.replaceChildren(...soon.map((event) => {
+          const date = new Date(event.date + "T12:00:00");
+          const item = make("article", "upcoming-item");
+          const badge = make("span", "upcoming-date");
+          badge.append(make("span", "", date.toLocaleDateString(undefined, { month: "short" })), make("b", "", String(date.getDate())));
+          const body = make("div");
+          body.append(make("strong", "", event.title));
+          let time = "";
+          if (/^\d{2}:\d{2}$/.test(event.time || "")) {
+            const [h, m] = event.time.split(":").map(Number);
+            time = ((h + 11) % 12 + 1) + ":" + String(m).padStart(2, "0") + (h < 12 ? " AM" : " PM");
+          }
+          body.append(make("small", "", [date.toLocaleDateString(undefined, { weekday: "long" }), time, event.location].filter(Boolean).join(" \u00b7 ")));
+          if (event.description) body.append(make("p", "", event.description));
+          item.append(badge, body);
+          return item;
+        }));
+      }
+    }
+    const news = document.querySelector("[data-news-list]");
+    if (news && Array.isArray(info.news) && info.news.length) {
+      news.replaceChildren(...info.news.map((post) => {
+        const card = make("article", "info-card");
+        if (safeUrl(post.imageUrl)) {
+          const img = document.createElement("img");
+          img.className = "post-image";
+          img.src = post.imageUrl;
+          img.alt = "Image for " + post.title;
+          card.append(img);
+        }
+        if (post.category) card.append(make("span", "badge badge-neutral", post.category.charAt(0).toUpperCase() + post.category.slice(1)));
+        card.append(make("h3", "", post.title), make("p", "", post.content));
+        if (post.date) card.append(make("small", "", new Date(post.date + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })));
+        return card;
+      }));
+    }
   }
 
   function fillTeam(info) {
@@ -253,6 +317,7 @@
       fillDivision(info);
       fillTeam(info);
       fillFounder(info);
+      fillEvents(info);
     } catch (error) {
       /* keep the page as it is */
     }

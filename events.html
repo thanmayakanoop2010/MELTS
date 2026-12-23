@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#05030a">
+  <meta name="description" content="Upcoming MELTS events on our calendar, plus the latest news from our student-led program in medicine, engineering, law, technology and science.">
+  <title>Events &amp; News | MELTS Calendar and Updates</title>
+  <link rel="canonical" href="https://themeltsprogram.com/events.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="MELTS">
+  <meta property="og:title" content="Events &amp; News | MELTS Calendar and Updates">
+  <meta property="og:description" content="Upcoming MELTS events on our calendar, plus the latest news from our student-led program in medicine, engineering, law, technology and science.">
+  <meta property="og:url" content="https://themeltsprogram.com/events.html">
+  <meta property="og:image" content="https://themeltsprogram.com/static/melts-logo.png">
+  <meta property="og:image:width" content="1536">
+  <meta property="og:image:height" content="768">
+  <meta property="og:image:alt" content="The MELTS logo">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Events &amp; News | MELTS Calendar and Updates">
+  <meta name="twitter:description" content="Upcoming MELTS events on our calendar, plus the latest news from our student-led program in medicine, engineering, law, technology and science.">
+  <meta name="twitter:image" content="https://themeltsprogram.com/static/melts-logo.png">
+  <link rel="icon" type="image/png" href="static/melts-logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="static/styles.css">
+  <link rel="stylesheet" href="static/cosmic-theme.css">
+  <link rel="stylesheet" href="static/world-3d.css">
+  <link rel="stylesheet" href="static/melts-account.css">
+  <link rel="stylesheet" href="static/melts-calendar.css">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem("melts-theme")||"night"}catch(e){}</script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand-wrap">
+      <a class="brand" href="index.html"><img class="melts-wordmark" src="static/melts-wordmark.png" alt="MELTS"></a>
+    </div>
+    <nav class="main-nav" id="main-nav" aria-label="Primary navigation">
+      <a href="index.html">Home</a>
+      <a href="about.html">About</a>
+      <a href="explore.html">Explore</a>
+      <a href="team.html">Our Team</a>
+      <a href="impact.html">Impact &amp; Workshops</a>
+      <a href="events.html" aria-current="page">Events &amp; News</a>
+      <a href="quiz.html">Career Quiz</a>
+      <a href="https://melts-cv7k.onrender.com/study">Study</a>
+      <a href="my-list.html" class="nav-my-list"><span aria-hidden="true">&#9829;</span> My List</a>
+    </nav>
+    <button class="menu-button" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="main-nav">
+      <span></span><span></span>
+    </button>
+    <div class="user-actions">
+      <a class="button button-secondary" href="https://melts-cv7k.onrender.com/login">Login</a>
+      <a class="button button-primary" href="https://melts-cv7k.onrender.com/register">Register</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-shell">
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">events &amp; news</p>
+          <h1>What&rsquo;s happening at MELTS</h1>
+        </div>
+      </div>
+      <div class="events-layout">
+        <section class="events-panel" aria-labelledby="calendar-title">
+          <h2 id="calendar-title" class="sr-only">Calendar</h2>
+          <div id="melts-calendar"><p class="cal-empty">Loading the calendar&hellip;</p></div>
+        </section>
+        <section class="events-panel" aria-labelledby="upcoming-title">
+          <h2 id="upcoming-title">Coming up</h2>
+          <div class="upcoming-list" data-upcoming-list>
+            <p class="cal-empty">No upcoming events yet. Check back soon!</p>
+          </div>
+        </section>
+      </div>
+    </section>
+    <section class="page-shell news-section" id="news" aria-labelledby="news-title">
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">news &amp; updates</p>
+          <h2 id="news-title">Latest MELTS news</h2>
+        </div>
+      </div>
+      <div class="card-grid three-up" data-news-list>
+        <article class="info-card"><h3>No news yet</h3><p>News posts will show here.</p></article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div>
+      <a class="brand brand-small" href="index.html"><img class="melts-wordmark melts-wordmark-footer" src="static/melts-wordmark.png" alt="MELTS"></a>
+      <div class="footer-info">
+        <p>Medicine • Engineering • Law • Technology • Science</p>
+        <p class="footer-contact">Contact us: <a href="mailto:melts.program@gmail.com">melts.program@gmail.com</a></p>
+      </div>
+    </div>
+    <div class="footer-pages">
+      <a href="about.html">About</a>
+      <a href="explore.html">Explore</a>
+      <a href="team.html">Our Team</a>
+      <a href="impact.html">Impact &amp; Workshops</a>
+      <a href="quiz.html">Career Quiz</a>
+      <a href="events.html">Events &amp; News</a>
+      <a href="contact.html">Contact</a>
+    </div>
+  </footer>
+  <script src="static/melts-config.js"></script>
+  <script src="static/melts-account.js"></script>
+  <script src="static/melts-calendar.js"></script>
+  <script>window.MELTSCalendar.mount(document.getElementById("melts-calendar"), []);</script>
+  <script src="static/melts-live.js"></script>
+  <script src="static/app.js"></script>
+  <script type="module" src="static/world-3d.js"></script>
+</body>
+</html>

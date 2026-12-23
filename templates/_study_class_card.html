@@ -1,0 +1,9 @@
+<a class="study-class-card" href="{{ url_for('study_class', class_id=card.row.id) }}" style="--deck: {{ card.subject.color }}">
+  <span class="study-class-banner"><span aria-hidden="true">{{ card.subject.icon }}</span></span>
+  <span class="study-class-body">
+    <strong>{{ card.row.name }}</strong>
+    <span>{{ card.subject.name }}</span>
+    <small>{% if card.role == 'student' %}Teacher: {{ card.teacher }}{% else %}{% if card.role == 'officer' %}Teacher: {{ card.teacher }} &middot; {% endif %}{{ card.students }} student{{ '' if card.students == 1 else 's' }} &middot; Code <b>{{ card.row.join_code }}</b>{% endif %}</small>
+  </span>
+  <span class="study-class-foot"><span>&#128227; Stream</span><span>&#128221; {{ card.questions }} practice</span></span>
+</a>

@@ -91,6 +91,12 @@ MELTS is an emerging initiative. The site does not claim launched workshops, con
 
 Executive, Outreach and Department sign-ups use a student account until the officer approves them on the **Approvals** tab. Team accounts must add a photo of their face on the Profile page before they can use the chat.
 
+## MELTS Study
+
+`/study` has practice questions for each career field and SAT-style practice, with stats, saved questions and a mistakes list. Starter questions live in `study_questions.py`.
+
+Teacher accounts (approved by the officer) create classes. Each class gets a join code that students type into "Join a class". Only the class's teacher and the officer can see who is in a class.
+
 The team chat is switched off for now. To turn it back on, set the environment variable `MELTS_CHAT=on` on Render. Old messages and groups are kept.
 
 ## Contact form email

@@ -1,55 +1,101 @@
 {% extends 'base.html' %}
-{% block title %}MELTS | Events{% endblock %}
+{% block title %}MELTS | Events &amp; News{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='melts-calendar.css') }}">
+{% endblock %}
 {% block content %}
 <section class="page-shell">
   <div class="section-header">
-    <p class="eyebrow">calendar</p>
-    <h1>Upcoming MELTS events</h1>
-  </div>
-  {% if is_officer %}
-    <div class="admin-link-wrap">
-      <a class="button button-primary" href="{{ url_for('manage_events') }}">Add event</a>
+    <div>
+      <p class="eyebrow">events &amp; news</p>
+      <h1>What&rsquo;s happening at MELTS</h1>
     </div>
-  {% endif %}
+    {% if is_officer %}
+      <a class="button button-primary" href="{{ url_for('manage_events') }}">+ Add an event</a>
+    {% endif %}
+  </div>
+
+  <div class="events-layout">
+    <section class="events-panel" aria-labelledby="calendar-title">
+      <h2 id="calendar-title" class="sr-only">Calendar</h2>
+      <div id="melts-calendar"{% if is_officer %} data-add-url="{{ url_for('manage_events') }}"{% endif %}>
+        <p class="cal-empty">Loading the calendar&hellip;</p>
+      </div>
+    </section>
+
+    <section class="events-panel" aria-labelledby="upcoming-title">
+      <h2 id="upcoming-title">Coming up</h2>
+      <div class="upcoming-list">
+        {% for event in upcoming %}
+          <article class="upcoming-item">
+            <span class="upcoming-date"><span>{{ event.date.strftime('%b') }}</span><b>{{ event.date.day }}</b></span>
+            <div>
+              <strong>{{ event.title }}</strong>
+              <small>{{ event.date.strftime('%A') }}{% if event.start_time %} &middot; {{ event.start_time|nice_time }}{% endif %}{% if event.location %} &middot; {{ event.location }}{% endif %}</small>
+              <p>{{ event.description }}</p>
+              {% if is_officer %}
+                <form method="post" action="{{ url_for('delete_event', event_id=event.id) }}" onsubmit="return confirm('Remove this event?')">
+                  <button type="submit" class="danger-btn">Remove</button>
+                </form>
+              {% endif %}
+            </div>
+          </article>
+        {% else %}
+          <p class="cal-empty">No upcoming events yet.{% if is_officer %} Click a day on the calendar or &ldquo;Add an event&rdquo; to add one.{% endif %}</p>
+        {% endfor %}
+      </div>
+      {% if is_officer and past %}
+      <details>
+        <summary>Past events ({{ past|length }})</summary>
+        <div class="upcoming-list">
+          {% for event in past %}
+          <article class="upcoming-item">
+            <span class="upcoming-date"><span>{{ event.date.strftime('%b') }}</span><b>{{ event.date.day }}</b></span>
+            <div><strong>{{ event.title }}</strong>
+              <form method="post" action="{{ url_for('delete_event', event_id=event.id) }}" onsubmit="return confirm('Remove this event?')"><button type="submit" class="danger-btn">Remove</button></form>
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+      </details>
+      {% endif %}
+    </section>
+  </div>
+</section>
+
+<section class="page-shell news-section" id="news" aria-labelledby="news-title">
+  <div class="section-header">
+    <div>
+      <p class="eyebrow">news &amp; updates</p>
+      <h2 id="news-title">Latest MELTS news</h2>
+    </div>
+    {% if can_post_news %}
+      <a class="button button-primary" href="{{ url_for('create_post', department='General', return_to='news') }}">+ Post news</a>
+    {% endif %}
+  </div>
   <div class="card-grid three-up">
-    {% for event in events %}
+    {% for post in posts %}
       <article class="info-card">
-        <span class="badge badge-neutral">{{ event.date.strftime('%b %d, %Y') }}</span>
-        <h3>{{ event.title }}</h3>
-        <p>{{ event.description }}</p>
-        <small>{{ event.location or 'Location TBD' }} · {{ event.audience|title }}</small>
-        <div class="event-countdown" data-event-date="{{ event.date.isoformat() }}">Calculating countdown...</div>
-        {% if is_officer %}
-          <form method="post" action="{{ url_for('delete_event', event_id=event.id) }}" class="inline-delete-form">
-            <button type="submit" class="button button-secondary danger-button">Remove event</button>
-          </form>
-        {% endif %}
+        {% if post.image_url %}<img class="post-image" src="{{ post.image_url }}" alt="Image for {{ post.title }}">{% endif %}
+        <span class="badge badge-neutral">{{ post.category|title }}</span>
+        <h3>{{ post.title }}</h3>
+        <p>{{ post.content }}</p>
+        <small>{{ post.created_at.strftime('%b %d, %Y') }}</small>
       </article>
     {% else %}
-      <article class="info-card"><h3>No events available</h3><p>Officers can add workshops and events here.</p></article>
+      <article class="info-card"><h3>No news yet</h3><p>News posts will show here.</p></article>
     {% endfor %}
   </div>
 </section>
-<script>
-  (() => {
-    const countdowns = [...document.querySelectorAll('[data-event-date]')];
-    function updateCountdowns() {
-      const now = new Date();
-      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      for (const element of countdowns) {
-        const eventDate = new Date(element.dataset.eventDate + 'T00:00:00');
-        const days = Math.ceil((eventDate - today) / 86400000);
-        if (days < 0) {
-          element.textContent = 'This event has passed';
-        } else if (days === 0) {
-          element.textContent = 'Happening today';
-        } else {
-          element.textContent = `${days} day${days === 1 ? '' : 's'} to go`;
-        }
-      }
-    }
-    updateCountdowns();
-    window.setInterval(updateCountdowns, 60000);
-  })();
-</script>
+<script type="application/json" id="calendar-data">{{ calendar_events|tojson }}</script>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='melts-calendar.js') }}"></script>
+  <script>
+    (() => {
+      const root = document.getElementById("melts-calendar");
+      const events = JSON.parse(document.getElementById("calendar-data").textContent || "[]");
+      window.MELTSCalendar.mount(root, events, { addUrl: root.dataset.addUrl || "" });
+    })();
+  </script>
 {% endblock %}

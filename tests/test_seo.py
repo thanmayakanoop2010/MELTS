@@ -7,7 +7,7 @@ from pathlib import Path
 from app import app
 
 ROOT = Path(__file__).resolve().parent.parent
-PUBLIC = ['index.html', 'about.html', 'explore.html', 'team.html', 'impact.html', 'workshops.html', 'quiz.html', 'contact.html']
+PUBLIC = ['index.html', 'about.html', 'explore.html', 'team.html', 'impact.html', 'events.html', 'quiz.html', 'contact.html']
 
 
 def test_public_static_pages_have_unique_titles_descriptions_and_canonicals():

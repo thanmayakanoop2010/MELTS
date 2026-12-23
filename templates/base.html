@@ -34,9 +34,10 @@
       <a href="{{ url_for('about') }}">About</a>
       <a href="{{ url_for('divisions') }}">Explore</a>
       <a href="{{ url_for('team_page') }}">Our Team</a>
-      <a href="{{ url_for('impact') }}">Impact</a>
-      <a href="{{ url_for('workshops') }}">Workshops</a>
+      <a href="{{ url_for('impact') }}">Impact &amp; Workshops</a>
+      <a href="{{ url_for('events') }}">Events &amp; News</a>
       <a href="{{ url_for('career_quiz') }}">Career Quiz</a>
+      <a href="{{ url_for('study_home') }}">Study</a>
       <a href="{{ url_for('my_list') }}" class="nav-my-list"><span aria-hidden="true">&#9829;</span> My List</a>
     </nav>
     <button class="menu-button" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="main-nav">
@@ -84,8 +85,7 @@
     </div>
     <div>
       <a href="{{ url_for('contact') }}">Contact</a>
-      <a href="{{ url_for('news') }}">News</a>
-      <a href="{{ url_for('events') }}">Events</a>
+      <a href="{{ url_for('events') }}">Events &amp; News</a>
     </div>
   </footer>
   {% block scripts %}{% endblock %}

@@ -1,0 +1,26 @@
+<form class="study-form study-question-form" method="post" action="{{ url_for('study_add_question') }}">
+  {% if class_id %}<input type="hidden" name="class_id" value="{{ class_id }}">{% endif %}
+  <div class="study-form-row">
+    <label>Subject
+      <select name="subject" required>
+        {% for slug, subject in subjects.items() %}
+        <option value="{{ slug }}"{% if slug == default_subject %} selected{% endif %}>{{ subject.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Topic (optional) <input name="topic" maxlength="60" placeholder="e.g. The heart"></label>
+  </div>
+  <label>Question <textarea name="prompt" rows="3" maxlength="2000" required placeholder="Write the question students will see"></textarea></label>
+  <fieldset class="study-choices-edit">
+    <legend>Answers: type at least two, then tick the right one</legend>
+    {% for index in range(4) %}
+    <div class="study-choice-edit">
+      <input type="radio" name="answer" value="{{ index }}" id="answer-{{ form_id }}-{{ index }}"{% if index == 0 %} required{% endif %} aria-label="Answer {{ 'ABCD'[index] }} is right">
+      <label class="study-letter" for="answer-{{ form_id }}-{{ index }}">{{ 'ABCD'[index] }}</label>
+      <input name="choice_{{ index }}" maxlength="300" placeholder="Answer {{ 'ABCD'[index] }}{% if index > 1 %} (optional){% endif %}" aria-label="Answer {{ 'ABCD'[index] }}">
+    </div>
+    {% endfor %}
+  </fieldset>
+  <label>Why is it right? (shown after they answer) <textarea name="explanation" rows="2" maxlength="2000"></textarea></label>
+  <button class="button button-primary" type="submit">Add question</button>
+</form>
