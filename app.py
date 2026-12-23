@@ -2001,6 +2001,9 @@ def delete_campaign(campaign_id):
 @app.route("/profile", methods=["GET", "POST"])
 @login_required
 def profile():
+    # The profile page was only needed for the team chat's face photos; it's hidden while chat is off.
+    if not chat_enabled():
+        return redirect(url_for("dashboard"))
     needs_photo = chat_enabled() and current_user.role in CHAT_ROLES
     if request.method == "POST":
         first_name = one_line(request.form.get("first_name"), 80)
