@@ -61,8 +61,9 @@
     root.replaceChildren(head, grid, detail, monthList);
 
     function eventBlock(event, withDate) {
-      const item = el("article", "cal-event");
+      const item = el("article", event.audience ? "cal-event is-private" : "cal-event");
       item.append(el("strong", "", event.title));
+      if (event.audience) item.append(el("span", "event-lock", "\uD83D\uDD12 " + event.audience));
       const when = [withDate ? niceDate(event.date) : "", niceTime(event.time), event.location].filter(Boolean).join(" \u00b7 ");
       if (when) item.append(el("small", "", when));
       if (event.description) item.append(el("p", "", event.description));
@@ -123,7 +124,7 @@
         if (dayKey === todayKey) cell.classList.add("is-today");
         if (list.length) cell.classList.add("has-events");
         cell.append(el("span", "cal-num", String(day)));
-        list.slice(0, 2).forEach((event) => cell.append(el("span", "cal-chip", `${niceTime(event.time) ? niceTime(event.time) + " " : ""}${event.title}`)));
+        list.slice(0, 2).forEach((event) => cell.append(el("span", event.audience ? "cal-chip is-private" : "cal-chip", `${event.audience ? "\uD83D\uDD12 " : ""}${niceTime(event.time) ? niceTime(event.time) + " " : ""}${event.title}`)));
         if (list.length > 2) cell.append(el("span", "cal-more", `+${list.length - 2} more`));
         cell.addEventListener("click", () => showDay(dayKey));
         row.append(cell);

@@ -1,5 +1,13 @@
 {% extends 'base.html' %}
-{% block title %}MELTS | Manage Events{% endblock %}
+{% block title %}MELTS | Manage Events<script>
+  (() => {
+    const roles = document.getElementById("event-audience-roles");
+    const sync = () => { roles.hidden = document.querySelector("input[name=visibility]:checked").value !== "roles"; };
+    document.querySelectorAll("input[name=visibility]").forEach((radio) => radio.addEventListener("change", sync));
+    sync();
+  })();
+</script>
+{% endblock %}
 {% block content %}
 <section class="auth-shell">
   <div class="auth-card wide-card">
@@ -26,26 +34,32 @@
       <label for="location">Location</label>
       <input type="text" id="location" name="location" placeholder="e.g. Cox Mill High School library">
 
-      <div class="form-grid two-col">
-        <div>
-          <label for="department">Department</label>
-          <input type="text" id="department" name="department" placeholder="General">
+      <label for="department">Department (optional)</label>
+      <input type="text" id="department" name="department" placeholder="General">
+
+      <fieldset class="event-audience">
+        <legend>Who can see this event?</legend>
+        <label class="event-audience-choice"><input type="radio" name="visibility" value="all" checked> <span><b>Everyone</b><small>Shows on the public calendar on both sites</small></span></label>
+        <label class="event-audience-choice"><input type="radio" name="visibility" value="roles"> <span><b>Only certain roles</b><small>Only people logged in with these account types see it. You always see every event.</small></span></label>
+        <div class="event-audience-roles" id="event-audience-roles" hidden>
+          {% for code, label in audiences %}
+          <label><input type="checkbox" name="roles" value="{{ code }}"> {{ label }}</label>
+          {% endfor %}
+          <small class="form-help">Leave them all unticked to keep the event just for you (officers).</small>
         </div>
-        <div>
-          <label for="audience">Audience</label>
-          <select id="audience" name="audience">
-            <option value="all">All</option>
-            <option value="student">Students</option>
-            <option value="parent">Parents</option>
-            <option value="department">Department</option>
-            <option value="officer">Officers</option>
-          </select>
-        </div>
-      </div>
+      </fieldset>
 
       <button class="button button-primary full-width" type="submit">Save event</button>
     </form>
     <p class="auth-link"><a href="{{ url_for('events') }}">Back to Events &amp; News</a></p>
   </div>
 </section>
+<script>
+  (() => {
+    const roles = document.getElementById("event-audience-roles");
+    const sync = () => { roles.hidden = document.querySelector("input[name=visibility]:checked").value !== "roles"; };
+    document.querySelectorAll("input[name=visibility]").forEach((radio) => radio.addEventListener("change", sync));
+    sync();
+  })();
+</script>
 {% endblock %}

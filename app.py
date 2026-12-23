@@ -776,7 +776,7 @@ def api_login_required():
 @app.route("/")
 def home():
     published_posts = Post.query.filter_by(status="published").order_by(Post.created_at.desc()).limit(3).all()
-    upcoming_events = Event.query.order_by(Event.date.asc()).limit(4).all()
+    upcoming_events = [event for event in Event.query.order_by(Event.date.asc()).all() if can_see_event(event, current_user)][:4]
     divisions = DivisionPage.query.order_by(DivisionPage.id.asc()).all()
     return render_template("home.html", posts=published_posts, upcoming_events=upcoming_events, divisions=divisions)
 
@@ -1154,6 +1154,50 @@ def nice_time(value):
     return f"{(hour + 11) % 12 + 1}:{minute:02d} {'AM' if hour < 12 else 'PM'}"
 
 
+# Who an event is for. Stored in Event.audience as "all", "officer" (only the officer),
+# or short codes joined by commas, e.g. "exec,outreach".
+EVENT_AUDIENCE_CODES = {
+    "student": ("student", "Students"),
+    "exec": ("executive_member", "Executive"),
+    "outreach": ("outreach_member", "Outreach"),
+    "dept": ("department_member", "Department"),
+}
+LEGACY_EVENT_AUDIENCES = {"department": "dept", "parent": "", "officer": ""}
+
+
+def event_audience_codes(event):
+    """None when everyone can see it; otherwise the set of audience codes (empty = officer only)."""
+    value = (event.audience or "all").strip().lower()
+    if value in {"", "all"}:
+        return None
+    codes = set()
+    for part in value.split(","):
+        part = LEGACY_EVENT_AUDIENCES.get(part.strip(), part.strip())
+        if part in EVENT_AUDIENCE_CODES:
+            codes.add(part)
+    return codes
+
+
+def can_see_event(event, user):
+    codes = event_audience_codes(event)
+    if codes is None:
+        return True
+    if not user or not user.is_authenticated:
+        return False
+    if user.role == "officer":
+        return True
+    return user.approved and user.role in {EVENT_AUDIENCE_CODES[code][0] for code in codes}
+
+
+def event_audience_label(event):
+    codes = event_audience_codes(event)
+    if codes is None:
+        return ""
+    if not codes:
+        return "Only officers"
+    return "Only " + ", ".join(EVENT_AUDIENCE_CODES[code][1] for code in EVENT_AUDIENCE_CODES if code in codes)
+
+
 def event_card(event):
     return {
         "id": event.id,
@@ -1162,13 +1206,15 @@ def event_card(event):
         "date": event.date.isoformat(),
         "time": event.start_time or "",
         "location": event.location or "",
+        "audience": event_audience_label(event),
     }
 
 
 @app.route("/events")
 def events():
     """Events and News, together: a calendar of events plus the latest news posts."""
-    event_list = Event.query.order_by(Event.date.asc(), Event.start_time.asc()).all()
+    event_list = [event for event in Event.query.order_by(Event.date.asc(), Event.start_time.asc()).all()
+                  if can_see_event(event, current_user)]
     today = datetime.utcnow().date()
     return render_template(
         "events.html",
@@ -1178,6 +1224,7 @@ def events():
         calendar_events=[event_card(event) for event in event_list],
         posts=Post.query.filter_by(status="published").order_by(Post.created_at.desc()).all(),
         can_post_news=current_user.is_authenticated and current_user.role in {"officer", "social_media_manager"},
+        audience_label=event_audience_label,
     )
 
 
@@ -1758,7 +1805,11 @@ def manage_events():
         start_time = request.form.get("start_time", "").strip()
         if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", start_time):
             start_time = ""
-        audience = request.form.get("audience", "all")
+        if request.form.get("visibility") == "roles":
+            picked = [code for code in EVENT_AUDIENCE_CODES if code in request.form.getlist("roles")]
+            audience = ",".join(picked) or "officer"
+        else:
+            audience = "all"
         department = request.form.get("department", "General").strip()
 
         if not title or not description or not date:
@@ -1781,7 +1832,8 @@ def manage_events():
         return redirect(url_for("events", month=event.date.strftime("%Y-%m")))
 
     preset = request.args.get("date", "")
-    return render_template("manage_events.html", preset_date=preset if re.fullmatch(r"\d{4}-\d{2}-\d{2}", preset) else "")
+    return render_template("manage_events.html", preset_date=preset if re.fullmatch(r"\d{4}-\d{2}-\d{2}", preset) else "",
+                           audiences=[(code, label) for code, (_, label) in EVENT_AUDIENCE_CODES.items()])
 
 
 @app.route("/funding/manage", methods=["GET", "POST"])
@@ -2585,7 +2637,8 @@ def api_site_info():
         ],
         "divisions": {},
         "team": team_feed(),
-        "events": [event_card(event) for event in Event.query.order_by(Event.date.asc(), Event.start_time.asc()).all()],
+        "events": [event_card(event) for event in Event.query.order_by(Event.date.asc(), Event.start_time.asc()).all()
+                   if event_audience_codes(event) is None],
         "news": [
             {"title": post.title, "content": post.content, "category": post.category,
              "imageUrl": absolute_url(post.image_url), "date": post.created_at.date().isoformat() if post.created_at else ""}

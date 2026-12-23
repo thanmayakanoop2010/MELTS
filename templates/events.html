@@ -31,6 +31,7 @@
             <span class="upcoming-date"><span>{{ event.date.strftime('%b') }}</span><b>{{ event.date.day }}</b></span>
             <div>
               <strong>{{ event.title }}</strong>
+              {% if audience_label(event) %}<span class="event-lock">&#128274; {{ audience_label(event) }}</span>{% endif %}
               <small>{{ event.date.strftime('%A') }}{% if event.start_time %} &middot; {{ event.start_time|nice_time }}{% endif %}{% if event.location %} &middot; {{ event.location }}{% endif %}</small>
               <p>{{ event.description }}</p>
               {% if is_officer %}

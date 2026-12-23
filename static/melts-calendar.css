@@ -79,3 +79,6 @@
 }
 .events-panel .danger-btn:hover { background: rgba(239, 68, 68, .32); }
 .events-panel details summary { cursor: pointer; font-weight: 700; color: var(--w-soft, #cfc3e6); margin-bottom: .6rem; }
+.event-lock { display: inline-block; width: fit-content; font-size: .78rem; font-weight: 800; padding: .1rem .5rem; border-radius: 99px; background: rgba(196, 176, 255, .2); color: var(--w-cream, #f1e9ff); }
+.cal-chip.is-private { background: #b9a4ff; color: #1a1233; }
+.cal-event.is-private { border-left-color: #b9a4ff; }
