@@ -1,16 +1,23 @@
 {% extends 'base.html' %}
-{% block title %}MELTS | Add an Event{% endblock %}
+{% block title %}MELTS | {{ 'Edit Event' if event else 'Add an Event' }}{% endblock %}
 {% block content %}
+{% if event and event.start_time %}
+  {% set h24 = event.start_time[:2]|int %}{% set m = ((event.start_time[3:5]|int) // 5 * 5) %}
+  {% set hour12 = (h24 + 11) % 12 + 1 %}{% set pm = 1 if h24 >= 12 else 0 %}
+{% else %}
+  {% set hour12 = 4 %}{% set m = 0 %}{% set pm = 1 %}
+{% endif %}
+{% set no_time = event and not event.start_time %}
 <section class="auth-shell">
   <div class="auth-card wide-card">
     <p class="eyebrow">calendar management</p>
-    <h1>Add an event to the calendar</h1>
+    <h1>{{ "Edit this event" if event else "Add an event to the calendar" }}</h1>
     <form method="post">
       <label for="title">Event title</label>
-      <input type="text" id="title" name="title" required>
+      <input type="text" id="title" name="title" maxlength="120" value="{{ event.title if event else '' }}" required>
 
       <label for="description">Description</label>
-      <textarea id="description" name="description" rows="5" required></textarea>
+      <textarea id="description" name="description" rows="5" required>{{ event.description if event else '' }}</textarea>
 
       <label for="date">Date</label>
       <input type="date" id="date" name="date" value="{{ preset_date }}" required>
@@ -21,38 +28,43 @@
         <p class="time-picker-value" id="time-value" aria-live="polite">4:00 PM</p>
         <div class="time-picker-sliders" id="time-sliders">
           <label>Hour <span id="hour-out">4</span>
-            <input type="range" id="time-hour" min="1" max="12" step="1" value="4" aria-label="Hour">
+            <input type="range" id="time-hour" min="1" max="12" step="1" value="{{ hour12 }}" aria-label="Hour">
           </label>
           <label>Minutes <span id="minute-out">00</span>
-            <input type="range" id="time-minute" min="0" max="55" step="5" value="0" aria-label="Minutes">
+            <input type="range" id="time-minute" min="0" max="55" step="5" value="{{ m }}" aria-label="Minutes">
           </label>
           <label>AM / PM <span id="ampm-out">PM</span>
-            <input type="range" id="time-ampm" min="0" max="1" step="1" value="1" aria-label="AM or PM">
+            <input type="range" id="time-ampm" min="0" max="1" step="1" value="{{ pm }}" aria-label="AM or PM">
           </label>
         </div>
-        <label class="time-picker-none"><input type="checkbox" id="time-none"> No set time (all day)</label>
+        <label class="time-picker-none"><input type="checkbox" id="time-none"{% if no_time %} checked{% endif %}> No set time (all day)</label>
       </fieldset>
 
       <label for="location">Location</label>
-      <input type="text" id="location" name="location" placeholder="e.g. Cox Mill High School library">
+      <input type="text" id="location" name="location" placeholder="e.g. Cox Mill High School library" value="{{ event.location if event else '' }}">
 
       <label for="department">Department (optional)</label>
-      <input type="text" id="department" name="department" placeholder="General">
+      <input type="text" id="department" name="department" placeholder="General" value="{{ event.department if event and event.department != 'General' else '' }}">
 
       <fieldset class="event-audience">
         <legend>Who can see this event?</legend>
-        <label class="event-audience-choice"><input type="radio" name="visibility" value="all" checked> <span><b>Everyone</b><small>Shows on the public calendar on both sites</small></span></label>
-        <label class="event-audience-choice"><input type="radio" name="visibility" value="roles"> <span><b>Only certain roles</b><small>Only people logged in with these account types see it. You always see every event.</small></span></label>
+        <label class="event-audience-choice"><input type="radio" name="visibility" value="all"{% if event_roles is none %} checked{% endif %}> <span><b>Everyone</b><small>Shows on the public calendar on both sites</small></span></label>
+        <label class="event-audience-choice"><input type="radio" name="visibility" value="roles"{% if event_roles is not none %} checked{% endif %}> <span><b>Only certain roles</b><small>Only people logged in with these account types see it. You always see every event.</small></span></label>
         <div class="event-audience-roles" id="event-audience-roles" hidden>
           {% for code, label in audiences %}
-          <label><input type="checkbox" name="roles" value="{{ code }}"> {{ label }}</label>
+          <label><input type="checkbox" name="roles" value="{{ code }}"{% if event_roles and code in event_roles %} checked{% endif %}> {{ label }}</label>
           {% endfor %}
           <small class="form-help">Leave them all unticked to keep the event just for you (officers).</small>
         </div>
       </fieldset>
 
-      <button class="button button-primary full-width" type="submit">Save event</button>
+      <button class="button button-primary full-width" type="submit">{{ "Save changes" if event else "Save event" }}</button>
     </form>
+    {% if event %}
+    <form method="post" action="{{ url_for('delete_event', event_id=event.id) }}" class="event-delete-form" onsubmit="return confirm('Delete this event?')">
+      <button type="submit" class="danger-btn">Delete this event</button>
+    </form>
+    {% endif %}
     <p class="auth-link"><a href="{{ url_for('events') }}">Back to Events &amp; News</a></p>
   </div>
 </section>

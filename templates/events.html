@@ -18,7 +18,7 @@
   <div class="events-layout">
     <section class="events-panel" aria-labelledby="calendar-title">
       <h2 id="calendar-title" class="sr-only">Calendar</h2>
-      <div id="melts-calendar"{% if is_officer %} data-add-url="{{ url_for('manage_events') }}"{% endif %}>
+      <div id="melts-calendar"{% if is_officer %} data-add-url="{{ url_for('manage_events') }}" data-edit-base="/events/"{% endif %}>
         <p class="cal-empty">Loading the calendar&hellip;</p>
       </div>
     </section>
@@ -35,9 +35,12 @@
               <small>{{ event.date.strftime('%A') }}{% if event.start_time %} &middot; {{ event.start_time|nice_time }}{% endif %}{% if event.location %} &middot; {{ event.location }}{% endif %}</small>
               <p>{{ event.description }}</p>
               {% if is_officer %}
-                <form method="post" action="{{ url_for('delete_event', event_id=event.id) }}" onsubmit="return confirm('Remove this event?')">
-                  <button type="submit" class="danger-btn">Remove</button>
-                </form>
+                <div class="event-actions">
+                  <a class="event-edit-btn" href="{{ url_for('manage_events', event_id=event.id) }}">&#9998; Edit</a>
+                  <form method="post" action="{{ url_for('delete_event', event_id=event.id) }}" onsubmit="return confirm('Remove this event?')">
+                    <button type="submit" class="danger-btn">Remove</button>
+                  </form>
+                </div>
               {% endif %}
             </div>
           </article>
@@ -53,7 +56,10 @@
           <article class="upcoming-item">
             <span class="upcoming-date"><span>{{ event.date.strftime('%b') }}</span><b>{{ event.date.day }}</b></span>
             <div><strong>{{ event.title }}</strong>
-              <form method="post" action="{{ url_for('delete_event', event_id=event.id) }}" onsubmit="return confirm('Remove this event?')"><button type="submit" class="danger-btn">Remove</button></form>
+              <div class="event-actions">
+                <a class="event-edit-btn" href="{{ url_for('manage_events', event_id=event.id) }}">&#9998; Edit</a>
+                <form method="post" action="{{ url_for('delete_event', event_id=event.id) }}" onsubmit="return confirm('Remove this event?')"><button type="submit" class="danger-btn">Remove</button></form>
+              </div>
             </div>
           </article>
           {% endfor %}
@@ -96,7 +102,7 @@
     (() => {
       const root = document.getElementById("melts-calendar");
       const events = JSON.parse(document.getElementById("calendar-data").textContent || "[]");
-      window.MELTSCalendar.mount(root, events, { addUrl: root.dataset.addUrl || "" });
+      window.MELTSCalendar.mount(root, events, { addUrl: root.dataset.addUrl || "", editBase: root.dataset.editBase || "" });
     })();
   </script>
 {% endblock %}

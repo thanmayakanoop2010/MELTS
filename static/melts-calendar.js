@@ -67,6 +67,11 @@
       const when = [withDate ? niceDate(event.date) : "", niceTime(event.time), event.location].filter(Boolean).join(" \u00b7 ");
       if (when) item.append(el("small", "", when));
       if (event.description) item.append(el("p", "", event.description));
+      if (options.editBase && event.id) {
+        const edit = el("a", "event-edit-btn", "\u270E Edit");
+        edit.href = `${options.editBase}${encodeURIComponent(event.id)}/edit`;
+        item.append(edit);
+      }
       return item;
     }
 

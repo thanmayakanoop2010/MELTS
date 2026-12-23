@@ -712,3 +712,9 @@ html .monthly-theme-edit-btn:hover, html .monthly-theme-edit-btn:focus-visible {
 @media (max-width: 560px) {
   .time-picker-sliders { grid-template-columns: 1fr; }
 }
+.event-delete-form { margin-top: .8rem; text-align: center; }
+.event-delete-form .danger-btn {
+  border: 0; border-radius: 10px; padding: .45rem 1rem; cursor: pointer; font: inherit; font-weight: 800;
+  background: rgba(239, 68, 68, .18); color: #ffc2c2;
+}
+.event-delete-form .danger-btn:hover { background: rgba(239, 68, 68, .32); }

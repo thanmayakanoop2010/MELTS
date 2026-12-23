@@ -82,3 +82,13 @@
 .event-lock { display: inline-block; width: fit-content; font-size: .78rem; font-weight: 800; padding: .1rem .5rem; border-radius: 99px; background: rgba(196, 176, 255, .2); color: var(--w-cream, #f1e9ff); }
 .cal-chip.is-private { background: #b9a4ff; color: #1a1233; }
 .cal-event.is-private { border-left-color: #b9a4ff; }
+.event-actions { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-top: .3rem; }
+.event-actions form { margin: 0 !important; }
+.event-edit-btn {
+  display: inline-block; width: fit-content; text-decoration: none;
+  border-radius: 10px; padding: .3rem .8rem; font-size: .85rem; font-weight: 800;
+  background: rgba(196, 176, 255, .2); color: var(--w-cream, #f1e9ff);
+}
+.event-edit-btn:hover { background: rgba(196, 176, 255, .35); }
+.event-actions form { display: inline-flex; width: auto; padding: 0; background: none; border: 0; box-shadow: none; }
+.upcoming-item .event-actions { display: flex; }

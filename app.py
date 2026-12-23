@@ -1794,14 +1794,19 @@ def create_post():
 
 
 @app.route("/events/manage", methods=["GET", "POST"])
+@app.route("/events/<int:event_id>/edit", methods=["GET", "POST"])
 @login_required
 @role_required("officer")
-def manage_events():
+def manage_events(event_id=None):
+    """Add an event, or edit one (title, description, date, time, place, who sees it)."""
+    event = db.session.get(Event, event_id) if event_id else None
+    if event_id and not event:
+        abort(404)
     if request.method == "POST":
-        title = request.form.get("title", "").strip()
-        description = request.form.get("description", "").strip()
-        date = request.form.get("date", "")
-        location = request.form.get("location", "").strip()
+        back = url_for("manage_events", event_id=event.id) if event else url_for("manage_events")
+        title = one_line(request.form.get("title"), 120)
+        description = request.form.get("description", "").strip()[:5000]
+        location = one_line(request.form.get("location"), 120)
         start_time = request.form.get("start_time", "").strip()
         if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", start_time):
             start_time = ""
@@ -1810,30 +1815,35 @@ def manage_events():
             audience = ",".join(picked) or "officer"
         else:
             audience = "all"
-        department = request.form.get("department", "General").strip()
-
+        department = one_line(request.form.get("department"), 80) or "General"
+        try:
+            date = datetime.strptime(request.form.get("date", ""), "%Y-%m-%d").date()
+        except ValueError:
+            date = None
         if not title or not description or not date:
             flash("Event title, date, and description are required.", "error")
-            return redirect(url_for("manage_events"))
+            return redirect(back)
 
-        event = Event(
-            title=title,
-            description=description,
-            date=datetime.strptime(date, "%Y-%m-%d").date(),
-            location=location,
-            audience=audience,
-            department=department,
-            start_time=start_time,
-            created_by=current_user.id,
-        )
-        db.session.add(event)
+        if not event:
+            event = Event(created_by=current_user.id)
+            db.session.add(event)
+            message = "Event added to the calendar!"
+        else:
+            message = "Event updated!"
+        event.title, event.description, event.date = title, description, date
+        event.location, event.audience, event.department, event.start_time = location, audience, department, start_time
         db.session.commit()
-        flash("Event added to the calendar!", "success")
+        flash(message, "success")
         return redirect(url_for("events", month=event.date.strftime("%Y-%m")))
 
     preset = request.args.get("date", "")
-    return render_template("manage_events.html", preset_date=preset if re.fullmatch(r"\d{4}-\d{2}-\d{2}", preset) else "",
-                           audiences=[(code, label) for code, (_, label) in EVENT_AUDIENCE_CODES.items()])
+    return render_template(
+        "manage_events.html",
+        event=event,
+        event_roles=event_audience_codes(event) if event else None,
+        preset_date=event.date.isoformat() if event else (preset if re.fullmatch(r"\d{4}-\d{2}-\d{2}", preset) else ""),
+        audiences=[(code, label) for code, (_, label) in EVENT_AUDIENCE_CODES.items()],
+    )
 
 
 @app.route("/funding/manage", methods=["GET", "POST"])
