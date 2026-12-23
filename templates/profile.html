@@ -5,12 +5,12 @@
   <form method="post" enctype="multipart/form-data" class="profile-card" id="profile-form">
     <div class="profile-banner" aria-hidden="true"></div>
     <div class="profile-top">
-      <label class="profile-photo-picker{% if not user.profile_image_url %} is-empty{% endif %}" for="profile_image" title="Change your photo">
+      <label class="profile-photo-picker{% if not user.profile_image_url %} is-empty{% endif %}" for="profile_image" title="Click or drop a photo to change it" data-drop-for="profile_image">
         <img id="profile-photo-preview" src="{{ user.profile_image_url or '' }}" alt="Your profile photo"{% if not user.profile_image_url %} hidden{% endif %}>
         <span class="profile-photo-initials" id="profile-photo-initials"{% if user.profile_image_url %} hidden{% endif %}>{{ (user.first_name[:1] ~ user.last_name[:1])|upper }}</span>
-        <span class="profile-photo-overlay">&#128247;<br>Change photo</span>
+        <span class="profile-photo-overlay">&#128247;<br>Click or drop<br>a photo</span>
       </label>
-      <input class="visually-hidden-input" id="profile_image" name="profile_image" type="file" accept="image/*,.heic,.heif"{% if needs_photo and not user.profile_image_url %} required{% endif %}>
+      <input class="visually-hidden-input" id="profile_image" name="profile_image" type="file" accept="image/*,.heic,.heif" data-no-dropzone{% if needs_photo and not user.profile_image_url %} required{% endif %}>
       <div class="profile-identity">
         <h1 id="profile-name-preview">{{ user.first_name }} {{ user.last_name }}</h1>
         <span class="profile-role">{{ role_title(user) }}</span>

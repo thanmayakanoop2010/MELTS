@@ -563,3 +563,43 @@ html .monthly-theme-edit-btn {
 }
 html .monthly-theme-edit-btn:hover, html .monthly-theme-edit-btn:focus-visible { filter: brightness(1.08); outline: 2px solid var(--w-cream); outline-offset: 2px; }
 .auto-note { align-self: center; color: var(--w-soft); font-weight: 700; }
+
+/* ---------- Drag-and-drop upload boxes ---------- */
+.dropzone {
+  position: relative;
+  display: grid;
+  min-height: 104px;
+  margin: .35rem 0 .9rem;
+  padding: 1rem;
+  border: 2px dashed color-mix(in srgb, var(--w-accent) 55%, transparent);
+  border-radius: 16px;
+  background: rgba(0, 0, 0, .18);
+  transition: border-color .15s, background .15s;
+}
+.dropzone > input[type="file"] {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  margin: 0; padding: 0;
+  opacity: 0; cursor: pointer;
+  z-index: 1;
+}
+.dropzone:hover, .dropzone.is-dragging { border-color: var(--w-accent); background: color-mix(in srgb, var(--w-accent) 14%, transparent); }
+.dropzone:focus-within { outline: 2px solid var(--w-accent); outline-offset: 3px; }
+.dropzone-prompt, .dropzone-chosen { display: flex; align-items: center; justify-content: center; gap: .8rem; text-align: left; pointer-events: none; }
+.dropzone-prompt[hidden], .dropzone-chosen[hidden], .dropzone-thumb[hidden] { display: none; }
+.dropzone-icon { font-size: 1.8rem; }
+.dropzone-words { display: grid; line-height: 1.3; }
+.dropzone-words strong { color: var(--w-cream); font-weight: 800; }
+.dropzone-words small { color: var(--w-soft); }
+.dropzone-thumb { width: 72px; height: 72px; object-fit: cover; border-radius: 12px; flex: none; }
+.dropzone-info { color: var(--w-cream); font-weight: 700; overflow-wrap: anywhere; }
+.dropzone-clear {
+  position: relative; z-index: 2;
+  pointer-events: auto;
+  padding: .35rem .7rem; border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, .2); background: transparent;
+  color: var(--w-cream); font: 700 .82rem/1 "Nunito", sans-serif; cursor: pointer;
+}
+.dropzone-clear:hover, .dropzone-clear:focus-visible { background: rgba(229, 72, 122, .25); border-color: #e5487a; outline: none; }
+.profile-photo-picker.is-dragging { outline: 3px solid var(--w-accent); outline-offset: 4px; }
+.profile-photo-picker.is-dragging .profile-photo-overlay { opacity: 1; }

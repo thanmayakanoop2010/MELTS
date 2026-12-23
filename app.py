@@ -399,9 +399,21 @@ def video_embed_url(value):
     return ""
 
 
-def store_profile_photo(upload):
-    """Save any picture format (JPG, PNG, HEIC, WebP, AVIF, BMP, TIFF...) as a square-ish
-    512px JPEG. Returns its URL, "" when no file was chosen, or None when it isn't a picture."""
+def store_picture(upload, max_size=1600):
+    """Save a picture of any format. JPG, PNG, GIF and WebP are kept exactly as uploaded;
+    anything else (iPhone HEIC, AVIF, BMP, TIFF...) is converted to JPEG.
+    Returns its URL, "" when no file was chosen, or None when it isn't a picture."""
+    if not upload or not upload.filename:
+        return ""
+    extension = os.path.splitext(secure_filename(upload.filename) or "")[1].lower()
+    if extension in IMAGE_EXTENSIONS:
+        return store_upload(upload, IMAGE_EXTENSIONS)
+    return store_profile_photo(upload, max_size)
+
+
+def store_profile_photo(upload, max_size=512):
+    """Save any picture format (JPG, PNG, HEIC, WebP, AVIF, BMP, TIFF...) as a JPEG no bigger
+    than max_size. Returns its URL, "" when no file was chosen, or None when it isn't a picture."""
     if not upload or not upload.filename:
         return ""
     try:
@@ -414,15 +426,16 @@ def store_profile_photo(upload):
                 picture = background
             else:
                 picture = picture.convert("RGB")
-            picture.thumbnail((512, 512))
+            picture.thumbnail((max_size, max_size))
             output = BytesIO()
             picture.save(output, "JPEG", quality=85, optimize=True)
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
         return None
-    stored = StoredFile(filename="profile.jpg", content_type="image/jpeg", data=output.getvalue())
+    name = (os.path.splitext(secure_filename(upload.filename) or "")[0] or "photo")[:100] + ".jpg"
+    stored = StoredFile(filename=name, content_type="image/jpeg", data=output.getvalue())
     db.session.add(stored)
     db.session.flush()
-    return f"/files/{stored.id}/profile.jpg"
+    return f"/files/{stored.id}/{name}"
 
 
 def store_upload(upload, allowed_extensions):
@@ -1259,6 +1272,11 @@ def manage_universe_content():
             return redirect(url_for("manage_universe_content"))
 
         def save_upload(field_name, allowed_extensions):
+            if allowed_extensions is IMAGE_EXTENSIONS:
+                url = store_picture(request.files.get(field_name))
+                if url is None:
+                    flash("That file isn't a picture we can open. Try a photo from your phone or computer.", "error")
+                return url
             url = store_upload(request.files.get(field_name), allowed_extensions)
             if url is None:
                 flash(f"That file type isn't allowed for {field_name}. Use {', '.join(sorted(allowed_extensions))}.", "error")
@@ -1484,9 +1502,9 @@ def create_post():
             flash("Title and content are required.", "error")
             return redirect(url_for("create_post", department=department, return_to=return_to))
 
-        image_url = store_upload(image, IMAGE_EXTENSIONS)
+        image_url = store_picture(image)
         if image_url is None:
-            flash("Upload a JPG, PNG, GIF, or WebP image.", "error")
+            flash("That file isn't a picture we can open. Try a photo from your phone or computer.", "error")
             return redirect(url_for("create_post", department=department, return_to=return_to))
 
         post = Post(
@@ -1622,10 +1640,10 @@ def save_team_member(member):
             flash("Pick a department for a department member.", "error")
             return redirect(back)
 
-        image_url = store_upload(request.files.get("image"), IMAGE_EXTENSIONS)
+        image_url = store_picture(request.files.get("image"), 1000)
         if image_url is None:
             db.session.rollback()
-            flash("Upload a JPG, PNG, GIF, or WebP photo.", "error")
+            flash("That file isn't a picture we can open. Try a photo from your phone or computer.", "error")
             return redirect(back)
 
         if member is None:

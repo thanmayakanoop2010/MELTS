@@ -360,3 +360,32 @@ def test_team_members_create_their_own_group_chats(client, people):
         assert db.session.get(ChatGroup, group_id) is None
         assert ChatGroupMember.query.filter_by(group_id=group_id).count() == 0
         assert ChatMessage.query.filter_by(room=room).count() == 0
+
+
+def test_team_photos_accept_any_picture_and_keep_normal_ones_as_is(client, people):
+    from PIL import Image
+    from app import TeamMember
+    log_in(client, people, 'officer')
+    names = []
+    for filename, data, expected_type in [
+        ('IMG_2002.HEIC', heic_photo(), 'image/jpeg'),
+        ('photo.png', None, 'image/png'),
+    ]:
+        if data is None:
+            data = BytesIO()
+            Image.new('RGB', (300, 300), (10, 200, 90)).save(data, 'PNG')
+            data.seek(0)
+        name = f'Drop Test {uuid4().hex[:6]}'
+        names.append(name)
+        client.post('/team/manage', data={'team_group': 'vp', 'name': name, 'position': 'VP',
+                                          'image': (data, filename)}, content_type='multipart/form-data')
+        with app.app_context():
+            member = TeamMember.query.filter_by(name=name).first()
+            stored = db.session.get(StoredFile, int(member.image_url.split('/')[2]))
+            assert stored.content_type == expected_type
+    with app.app_context():
+        for name in names:
+            member = TeamMember.query.filter_by(name=name).first()
+            db.session.delete(db.session.get(StoredFile, int(member.image_url.split('/')[2])))
+            db.session.delete(member)
+        db.session.commit()

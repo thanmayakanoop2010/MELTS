@@ -32,7 +32,7 @@
 
       <label for="image">Photo {% if member and member.image_url %}<small>(choose a new one to replace it)</small>{% endif %}</label>
       {% if member and member.image_url %}<img class="manage-thumb" src="{{ member.image_url }}" alt="Current photo of {{ member.name }}">{% endif %}
-      <input type="file" id="image" name="image" accept=".jpg,.jpeg,.png,.gif,.webp">
+      <input type="file" id="image" name="image" accept="image/*,.heic,.heif">
       {% if member and member.image_url %}<label class="publish-check"><input type="checkbox" name="remove_image"> Remove the current photo</label>{% endif %}
 
       <label for="display_order">Order <small>(lower numbers show first)</small></label>

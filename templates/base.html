@@ -89,6 +89,7 @@
     </div>
   </footer>
   {% block scripts %}{% endblock %}
+  <script src="{{ url_for('static', filename='melts-dropzone.js') }}"></script>
   <script src="{{ url_for('static', filename='app.js') }}"></script>
   <script type="module" src="{{ url_for('static', filename='world-3d.js') }}"></script>
 </body>
