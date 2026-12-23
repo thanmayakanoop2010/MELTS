@@ -683,3 +683,32 @@ html .monthly-theme-edit-btn:hover, html .monthly-theme-edit-btn:focus-visible {
 .event-audience-roles[hidden] { display: none; }
 .event-audience-roles label { display: flex !important; align-items: center; gap: .4rem; font-weight: 700; }
 .event-audience-roles small { flex-basis: 100%; }
+
+/* Add-event form: start time sliders */
+.time-picker { border: 1px solid rgba(255, 255, 255, .14); border-radius: 14px; padding: .9rem 1rem 1rem; margin: .8rem 0 .4rem; display: grid; gap: .7rem; }
+.time-picker legend { font-weight: 800; padding: 0 .3rem; }
+.time-picker-value { margin: 0; font-size: 1.8rem; font-weight: 800; text-align: center; color: var(--w-accent, #c4b0ff); }
+.time-picker-sliders { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.time-picker-sliders[hidden] { display: none; }
+.time-picker-sliders label { display: grid !important; gap: .4rem; font-weight: 700; }
+.time-picker-sliders label span { font-weight: 800; color: var(--w-cream, #f1e9ff); }
+.time-picker input[type=range] {
+  -webkit-appearance: none; appearance: none;
+  width: 100%; height: 8px; margin: .4rem 0; padding: 0;
+  border: 0; border-radius: 99px; box-shadow: none;
+  background: rgba(255, 255, 255, .18); cursor: pointer;
+}
+.time-picker input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--w-accent, #c4b0ff); border: 3px solid var(--w-cream, #f1e9ff); box-shadow: 0 2px 0 var(--w-edge, #0b0717);
+}
+.time-picker input[type=range]::-moz-range-thumb {
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--w-accent, #c4b0ff); border: 3px solid var(--w-cream, #f1e9ff);
+}
+.time-picker input[type=range]:focus-visible { outline: 3px solid var(--w-accent, #c4b0ff); outline-offset: 4px; }
+.time-picker-none { display: flex !important; align-items: center; gap: .5rem; font-weight: 600; cursor: pointer; }
+.time-picker-none input { width: auto; margin: 0; }
+@media (max-width: 560px) {
+  .time-picker-sliders { grid-template-columns: 1fr; }
+}

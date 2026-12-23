@@ -1,13 +1,5 @@
 {% extends 'base.html' %}
-{% block title %}MELTS | Manage Events<script>
-  (() => {
-    const roles = document.getElementById("event-audience-roles");
-    const sync = () => { roles.hidden = document.querySelector("input[name=visibility]:checked").value !== "roles"; };
-    document.querySelectorAll("input[name=visibility]").forEach((radio) => radio.addEventListener("change", sync));
-    sync();
-  })();
-</script>
-{% endblock %}
+{% block title %}MELTS | Add an Event{% endblock %}
 {% block content %}
 <section class="auth-shell">
   <div class="auth-card wide-card">
@@ -20,16 +12,26 @@
       <label for="description">Description</label>
       <textarea id="description" name="description" rows="5" required></textarea>
 
-      <div class="form-grid two-col">
-        <div>
-          <label for="date">Date</label>
-          <input type="date" id="date" name="date" value="{{ preset_date }}" required>
+      <label for="date">Date</label>
+      <input type="date" id="date" name="date" value="{{ preset_date }}" required>
+
+      <fieldset class="time-picker" id="time-picker">
+        <legend>Start time</legend>
+        <input type="hidden" name="start_time" id="start_time" value="">
+        <p class="time-picker-value" id="time-value" aria-live="polite">4:00 PM</p>
+        <div class="time-picker-sliders" id="time-sliders">
+          <label>Hour <span id="hour-out">4</span>
+            <input type="range" id="time-hour" min="1" max="12" step="1" value="4" aria-label="Hour">
+          </label>
+          <label>Minutes <span id="minute-out">00</span>
+            <input type="range" id="time-minute" min="0" max="55" step="5" value="0" aria-label="Minutes">
+          </label>
+          <label>AM / PM <span id="ampm-out">PM</span>
+            <input type="range" id="time-ampm" min="0" max="1" step="1" value="1" aria-label="AM or PM">
+          </label>
         </div>
-        <div>
-          <label for="start_time">Start time (optional)</label>
-          <input type="time" id="start_time" name="start_time">
-        </div>
-      </div>
+        <label class="time-picker-none"><input type="checkbox" id="time-none"> No set time (all day)</label>
+      </fieldset>
 
       <label for="location">Location</label>
       <input type="text" id="location" name="location" placeholder="e.g. Cox Mill High School library">
@@ -55,6 +57,36 @@
   </div>
 </section>
 <script>
+  (() => {
+    const hour = document.getElementById("time-hour");
+    const minute = document.getElementById("time-minute");
+    const ampm = document.getElementById("time-ampm");
+    const none = document.getElementById("time-none");
+    const hidden = document.getElementById("start_time");
+    const shown = document.getElementById("time-value");
+    const sliders = document.getElementById("time-sliders");
+    const update = () => {
+      const h = Number(hour.value);
+      const m = String(minute.value).padStart(2, "0");
+      const pm = ampm.value === "1";
+      document.getElementById("hour-out").textContent = h;
+      document.getElementById("minute-out").textContent = m;
+      document.getElementById("ampm-out").textContent = pm ? "PM" : "AM";
+      ampm.setAttribute("aria-valuetext", pm ? "PM" : "AM");
+      minute.setAttribute("aria-valuetext", m);
+      sliders.hidden = none.checked;
+      if (none.checked) {
+        hidden.value = "";
+        shown.textContent = "All day (no set time)";
+        return;
+      }
+      hidden.value = `${String((h % 12) + (pm ? 12 : 0)).padStart(2, "0")}:${m}`;
+      shown.textContent = `${h}:${m} ${pm ? "PM" : "AM"}`;
+    };
+    [hour, minute, ampm].forEach((input) => input.addEventListener("input", update));
+    none.addEventListener("change", update);
+    update();
+  })();
   (() => {
     const roles = document.getElementById("event-audience-roles");
     const sync = () => { roles.hidden = document.querySelector("input[name=visibility]:checked").value !== "roles"; };
