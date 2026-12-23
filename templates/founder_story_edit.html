@@ -8,10 +8,10 @@
     <p class="form-help">This is the section at the bottom of the About page. It shows on this site and on themeltsprogram.com.</p>
     <form method="post" enctype="multipart/form-data">
       <label for="photo">Your photo</label>
-      {% if story.photo %}<p class="form-help">Now showing: <img class="founder-edit-thumb" src="{{ story.photo }}" alt="Your current About photo">{% if not saved.photo %} (from your Our Team card){% endif %}</p>{% endif %}
+      {% if story.photo %}<p class="form-help">Now showing: <img class="founder-edit-thumb" src="{{ story.photo }}" alt="Your current About photo"></p>{% endif %}
       <input type="file" id="photo" name="photo" accept="image/*,.heic,.heif" data-crop="circle">
       {% if saved.photo %}
-      <label class="founder-edit-check"><input type="checkbox" name="remove_photo" value="1"> Go back to my Our Team photo</label>
+      <label class="founder-edit-check"><input type="checkbox" name="remove_photo" value="1"> Go back to the original photo</label>
       {% endif %}
 
       <label for="title">Title</label>

@@ -785,6 +785,7 @@ def about():
 
 
 DEFAULT_FOUNDER_TITLE = "How MELTS Started"
+DEFAULT_FOUNDER_PHOTO = "/static/founder.jpg"
 DEFAULT_FOUNDER_STORY = (
     "I started MELTS because I remember feeling like I was constantly falling behind in school, not academically, "
     "but in knowing what I wanted to do with my future. It seemed like everyone around me already had a plan, knew "
@@ -813,7 +814,7 @@ def founder_settings():
 
 def founder_story():
     """The About page's founder section. Anything the officer hasn't set falls back to
-    the story above and the president's photo and name from Our Team."""
+    the story above, the founder photo in static/, and the president's name from Our Team."""
     _, saved = founder_settings()
     president = TeamMember.query.filter_by(team_group="president").order_by(
         TeamMember.display_order.asc(), TeamMember.created_at.asc()).first()
@@ -824,7 +825,7 @@ def founder_story():
         "title": saved["title"] or DEFAULT_FOUNDER_TITLE,
         "paragraphs": [part.strip() for part in re.split(r"\n\s*\n", story) if part.strip()],
         "sign": saved["sign"] or default_sign,
-        "photo": saved["photo"] or (president.image_url if president else ""),
+        "photo": saved["photo"] or DEFAULT_FOUNDER_PHOTO,
         "name": name,
         "initial": (name[:1] or "M").upper(),
     }
