@@ -10,7 +10,7 @@
         <span class="profile-photo-initials" id="profile-photo-initials"{% if user.profile_image_url %} hidden{% endif %}>{{ (user.first_name[:1] ~ user.last_name[:1])|upper }}</span>
         <span class="profile-photo-overlay">&#128247;<br>Click or drop<br>a photo</span>
       </label>
-      <input class="visually-hidden-input" id="profile_image" name="profile_image" type="file" accept="image/*,.heic,.heif" data-no-dropzone{% if needs_photo and not user.profile_image_url %} required{% endif %}>
+      <input class="visually-hidden-input" id="profile_image" name="profile_image" type="file" accept="image/*,.heic,.heif" data-no-dropzone data-crop="circle"{% if needs_photo and not user.profile_image_url %} required{% endif %}>
       <div class="profile-identity">
         <h1 id="profile-name-preview">{{ user.first_name }} {{ user.last_name }}</h1>
         <span class="profile-role">{{ role_title(user) }}</span>

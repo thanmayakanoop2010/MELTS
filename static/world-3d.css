@@ -603,3 +603,37 @@ html .monthly-theme-edit-btn:hover, html .monthly-theme-edit-btn:focus-visible {
 .dropzone-clear:hover, .dropzone-clear:focus-visible { background: rgba(229, 72, 122, .25); border-color: #e5487a; outline: none; }
 .profile-photo-picker.is-dragging { outline: 3px solid var(--w-accent); outline-offset: 4px; }
 .profile-photo-picker.is-dragging .profile-photo-overlay { opacity: 1; }
+.dropzone-thumb.is-circle { border-radius: 50%; }
+
+/* ---------- Circle photo cropper ---------- */
+.cropper {
+  width: min(420px, calc(100vw - 2rem));
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 20px;
+  background: var(--w-panel-solid);
+  color: var(--w-cream);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .55);
+}
+.cropper::backdrop { background: rgba(5, 3, 12, .65); }
+.cropper-body { display: grid; gap: .8rem; padding: 1.3rem; }
+.cropper-body h2 { margin: 0; font: 800 1.25rem/1.2 "Nunito", sans-serif; }
+.cropper-help { margin: 0; color: var(--w-soft); font-size: .9rem; }
+.cropper-stage { display: grid; place-items: center; }
+.cropper-stage canvas {
+  width: min(320px, 100%);
+  aspect-ratio: 1;
+  border-radius: 16px;
+  background: #0b0717;
+  cursor: grab;
+  touch-action: none;
+}
+.cropper-stage canvas:active { cursor: grabbing; }
+.cropper-stage canvas:focus-visible { outline: 2px solid var(--w-accent); outline-offset: 3px; }
+.cropper-zoom { display: flex !important; align-items: center; gap: .7rem; font-weight: 700; }
+.cropper-zoom input { flex: 1; accent-color: var(--w-accent); }
+.cropper-actions { display: flex; justify-content: flex-end; gap: .5rem; }
+.cropper-cancel, .cropper-use { padding: .65rem 1.1rem; border-radius: 12px; border: 0; font: 800 .95rem/1 "Nunito", sans-serif; cursor: pointer; }
+.cropper-cancel { background: transparent; color: var(--w-soft); }
+.cropper-use { background: var(--w-accent); color: var(--w-accent-ink); }
+.cropper .cropper-zoom input[type="range"] { padding: 0; margin: 0; height: 1.4rem; min-height: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; transform: none; }
