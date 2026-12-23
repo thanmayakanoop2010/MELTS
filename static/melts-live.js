@@ -244,8 +244,11 @@
             const [h, m] = event.time.split(":").map(Number);
             time = ((h + 11) % 12 + 1) + ":" + String(m).padStart(2, "0") + (h < 12 ? " AM" : " PM");
           }
-          body.append(make("small", "", [date.toLocaleDateString(undefined, { weekday: "long" }), time, event.location].filter(Boolean).join(" \u00b7 ")));
-          if (event.description) body.append(make("p", "", event.description));
+          const more = make("details", "event-more");
+          more.append(make("summary", "", "Read more"));
+          more.append(make("small", "", [date.toLocaleDateString(undefined, { weekday: "long" }), time, event.location].filter(Boolean).join(" \u00b7 ")));
+          if (event.description) more.append(make("p", "", event.description));
+          body.append(more);
           item.append(badge, body);
           return item;
         }));
