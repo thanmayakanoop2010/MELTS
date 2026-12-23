@@ -186,6 +186,26 @@
     return nav;
   }
 
+  // About page: the founder's photo and name come from the president on Our Team.
+  function fillFounder(info) {
+    const root = document.querySelector("[data-founder]");
+    const founder = info.team && info.team.presidents && info.team.presidents[0];
+    if (!root || !founder) return;
+    const photo = root.querySelector("[data-founder-photo]");
+    if (photo && safeUrl(founder.imageUrl)) {
+      const img = document.createElement("img");
+      img.src = founder.imageUrl;
+      img.alt = "Photo of " + founder.name + ", founder of MELTS";
+      photo.replaceChildren(img);
+    } else if (photo && founder.name) {
+      const initial = make("span", "", founder.name.slice(0, 1).toUpperCase());
+      initial.setAttribute("aria-hidden", "true");
+      photo.replaceChildren(initial);
+    }
+    const sign = root.querySelector("[data-founder-sign]");
+    if (sign && founder.name) sign.textContent = "\u2014 " + founder.name + (founder.position ? ", " + founder.position : "");
+  }
+
   function fillTeam(info) {
     const root = document.querySelector("[data-team-root]");
     const team = info.team;
@@ -232,6 +252,7 @@
       fillWorkshops(info);
       fillDivision(info);
       fillTeam(info);
+      fillFounder(info);
     } catch (error) {
       /* keep the page as it is */
     }

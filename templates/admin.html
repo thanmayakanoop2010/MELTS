@@ -12,7 +12,7 @@
       <a class="button button-primary" href="{{ url_for('manage_universe_content') }}">Department content &amp; numbers</a>
       <a class="button button-primary" href="{{ url_for('edit_monthly_theme') }}">Monthly theme</a>
       <a class="button button-primary" href="{{ url_for('manage_workshops') }}">Workshops</a>
-      <a class="button button-primary" href="{{ url_for('member_chat') }}">&#128172; Team chat</a>
+      {% if chat_enabled %}<a class="button button-primary" href="{{ url_for('member_chat') }}">&#128172; Team chat</a>{% endif %}
       <a class="button button-primary" href="{{ url_for('contact_inbox') }}">&#9993; Messages ({{ inbox_count }})</a>
       <a class="button button-primary" href="{{ url_for('manage_events') }}">Add event</a>
       <a class="button button-secondary" href="{{ url_for('manage_funding') }}">Add campaign</a>

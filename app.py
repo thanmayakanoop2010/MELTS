@@ -47,6 +47,8 @@ app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = os.environ.get("SESSION_COOKIE_SECURE", "").lower() in {"1", "true", "yes"}
 app.config["MAX_CONTENT_LENGTH"] = 40 * 1024 * 1024
+# Team chat is off for now. Set MELTS_CHAT=on to bring it back (messages are kept).
+app.config["CHAT_ENABLED"] = os.environ.get("MELTS_CHAT", "").lower() in {"1", "true", "yes", "on"}
 # The GitHub Pages copy of the site reads public content from this app.
 # Addresses of the public (GitHub Pages) copy; comma-separated in the environment.
 STATIC_SITE_ORIGINS = [
@@ -546,7 +548,14 @@ def department_slug(user):
     return value if value in DIVISION_SLUGS else ""
 
 
+def chat_enabled():
+    """The team chat is switched off unless MELTS_CHAT is set (e.g. MELTS_CHAT=on)."""
+    return bool(app.config.get("CHAT_ENABLED"))
+
+
 def can_chat(user):
+    if not chat_enabled():
+        return False
     if not user or not user.is_authenticated or user.role not in CHAT_ROLES:
         return False
     return user.role == "officer" or user.approved
@@ -634,6 +643,7 @@ def inject_globals():
         "role_labels": ROLE_LABELS,
         "is_officer": current_user.is_authenticated and current_user.role == "officer",
         "can_use_member_space": can_chat(current_user),
+        "chat_enabled": chat_enabled(),
         "can_edit_departments": current_user.is_authenticated and current_user.role in EDITOR_ROLES
             and (current_user.role == "officer" or current_user.approved),
         "role_title": role_title,
@@ -690,7 +700,9 @@ def home():
 @app.route("/about")
 def about():
     content = SiteContent.query.filter_by(key="about").first()
-    return render_template("about.html", content=content)
+    founder = TeamMember.query.filter_by(team_group="president").order_by(
+        TeamMember.display_order.asc(), TeamMember.created_at.asc()).first()
+    return render_template("about.html", content=content, founder=founder)
 
 
 @app.route("/divisions")
@@ -1192,7 +1204,7 @@ def dashboard():
         return redirect(url_for("manage_universe_content"))
 
     if current_user.role in {"outreach_member", "department_member"}:
-        return redirect(url_for("member_chat"))
+        return redirect(url_for("member_chat") if chat_enabled() else url_for("my_list"))
 
     if current_user.role == "social_media_manager":
         return redirect(url_for("content_dashboard"))
@@ -1729,7 +1741,7 @@ def delete_campaign(campaign_id):
 @app.route("/profile", methods=["GET", "POST"])
 @login_required
 def profile():
-    needs_photo = current_user.role in CHAT_ROLES
+    needs_photo = chat_enabled() and current_user.role in CHAT_ROLES
     if request.method == "POST":
         first_name = one_line(request.form.get("first_name"), 80)
         last_name = one_line(request.form.get("last_name"), 80)
@@ -1881,6 +1893,12 @@ def chat_person(user):
         "photo": user.profile_image_url or "",
         "color": user.avatar_theme or "coral",
     }
+
+
+@app.before_request
+def hide_chat_when_off():
+    if not chat_enabled() and (request.path == "/chat" or request.path.startswith("/chat/")):
+        abort(404)
 
 
 @app.route("/chat")

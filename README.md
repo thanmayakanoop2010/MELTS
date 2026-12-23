@@ -91,6 +91,8 @@ MELTS is an emerging initiative. The site does not claim launched workshops, con
 
 Executive, Outreach and Department sign-ups use a student account until the officer approves them on the **Approvals** tab. Team accounts must add a photo of their face on the Profile page before they can use the chat.
 
+The team chat is switched off for now. To turn it back on, set the environment variable `MELTS_CHAT=on` on Render. Old messages and groups are kept.
+
 ## Contact form email
 
 Messages from the contact form are always saved in the officer's **Messages** inbox. To also have them emailed to `melts.program@gmail.com`:

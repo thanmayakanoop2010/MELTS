@@ -19,9 +19,9 @@
           <form action="{{ url_for('manage_approvals') }}" method="post" class="approval-form">
             <input type="hidden" name="user_id" value="{{ user.id }}">
             <select name="role" aria-label="Account type">
-              <option value="executive_member"{% if user.requested_role == 'executive_member' %} selected{% endif %}>Executive: My List, chat + uploads for every department</option>
-              <option value="outreach_member"{% if user.requested_role == 'outreach_member' %} selected{% endif %}>Outreach: My List + chat</option>
-              <option value="department_member"{% if user.requested_role == 'department_member' %} selected{% endif %}>Department: My List + chat</option>
+              <option value="executive_member"{% if user.requested_role == 'executive_member' %} selected{% endif %}>Executive: My List{{ ', chat' if chat_enabled }} + uploads for every department</option>
+              <option value="outreach_member"{% if user.requested_role == 'outreach_member' %} selected{% endif %}>Outreach: My List{{ ' + chat' if chat_enabled }}</option>
+              <option value="department_member"{% if user.requested_role == 'department_member' %} selected{% endif %}>Department: My List{{ ' + chat' if chat_enabled }}</option>
               <option value="student"{% if user.requested_role == 'student' %} selected{% endif %}>Student: My List only</option>
             </select>
             <select name="department" aria-label="Department (for Department accounts)">
@@ -41,7 +41,7 @@
 
   <section class="panel-card team-roles-card">
     <h2>Everyone else ({{ team_users|length }})</h2>
-    <p class="muted-note">Change anyone's account type here. Executives get My List, chat, and uploads for every department. Outreach and Department get My List and chat. Students get My List only.</p>
+    <p class="muted-note">Change anyone's account type here. Executives get My List{{ ', chat,' if chat_enabled }} and uploads for every department. Outreach and Department get My List{{ ' and chat' if chat_enabled }}. Students get My List only.</p>
     {% for user in team_users %}
         <div class="queue-item">
           <div>
@@ -51,9 +51,9 @@
           <form action="{{ url_for('manage_approvals') }}" method="post" class="approval-form">
             <input type="hidden" name="user_id" value="{{ user.id }}">
             <select name="role" aria-label="Account type">
-              <option value="executive_member"{% if user.role == 'executive_member' %} selected{% endif %}>Executive: My List, chat + uploads for every department</option>
-              <option value="outreach_member"{% if user.role == 'outreach_member' %} selected{% endif %}>Outreach: My List + chat</option>
-              <option value="department_member"{% if user.role == 'department_member' %} selected{% endif %}>Department: My List + chat</option>
+              <option value="executive_member"{% if user.role == 'executive_member' %} selected{% endif %}>Executive: My List{{ ', chat' if chat_enabled }} + uploads for every department</option>
+              <option value="outreach_member"{% if user.role == 'outreach_member' %} selected{% endif %}>Outreach: My List{{ ' + chat' if chat_enabled }}</option>
+              <option value="department_member"{% if user.role == 'department_member' %} selected{% endif %}>Department: My List{{ ' + chat' if chat_enabled }}</option>
               <option value="student"{% if user.role == 'student' %} selected{% endif %}>Student: My List only</option>
             </select>
             <select name="department" aria-label="Department (for Department accounts)">

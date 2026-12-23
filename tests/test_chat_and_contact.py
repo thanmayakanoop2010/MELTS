@@ -10,9 +10,11 @@ from app import ChatMessage, ContactMessage, DirectMessage, GalleryImage, Stored
 @pytest.fixture
 def client():
     app.config['TESTING'] = True
+    app.config['CHAT_ENABLED'] = True
     with app.app_context():
         db.create_all()
         yield app.test_client()
+    app.config['CHAT_ENABLED'] = False
 
 
 @pytest.fixture
@@ -389,3 +391,14 @@ def test_team_photos_accept_any_picture_and_keep_normal_ones_as_is(client, peopl
             db.session.delete(db.session.get(StoredFile, int(member.image_url.split('/')[2])))
             db.session.delete(member)
         db.session.commit()
+
+
+def test_chat_is_hidden_when_switched_off(client, people):
+    app.config['CHAT_ENABLED'] = False
+    log_in(client, people, 'officer')
+    assert client.get('/chat').status_code == 404
+    assert client.get('/chat/room/everyone/messages').status_code == 404
+    assert '&#128172; Chat' not in client.get('/admin').get_data(as_text=True)
+    client.get('/logout')
+    log_in(client, people, 'member')
+    assert client.get('/dashboard').headers['Location'].endswith('/my-list')

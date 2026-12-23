@@ -81,7 +81,7 @@ def test_student_cannot_access_admin_routes(client):
     assert response.status_code == 403
 
     response = client.get('/chat')
-    assert response.status_code == 403
+    assert response.status_code == 404
 
     response = client.get('/members/1')
     assert response.status_code == 403

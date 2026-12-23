@@ -10,7 +10,7 @@
       <a class="button button-secondary" href="{{ url_for('team_page') }}">Team</a>
       <a class="button button-secondary" href="{{ url_for('manage_workshops') }}">Workshops</a>
       {% endif %}
-      <a class="button button-secondary" href="{{ url_for('member_chat') }}">&#128172; Chat</a>
+      {% if chat_enabled %}<a class="button button-secondary" href="{{ url_for('member_chat') }}">&#128172; Chat</a>{% endif %}
     </div>
   </div>
 

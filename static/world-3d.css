@@ -637,3 +637,30 @@ html .monthly-theme-edit-btn:hover, html .monthly-theme-edit-btn:focus-visible {
 .cropper-cancel { background: transparent; color: var(--w-soft); }
 .cropper-use { background: var(--w-accent); color: var(--w-accent-ink); }
 .cropper .cropper-zoom input[type="range"] { padding: 0; margin: 0; height: 1.4rem; min-height: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; transform: none; }
+
+/* ---------- About: How MELTS Started ---------- */
+.founder-story { margin-top: 1.5rem; }
+.founder-story h2 { margin: 0 0 1.2rem; color: var(--w-cream); font-size: clamp(1.6rem, 3vw, 2.2rem); }
+.founder-story-body { display: flex; align-items: flex-start; gap: 2rem; }
+.founder-photo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 190px;
+  aspect-ratio: 1;
+  margin: 0;
+  overflow: hidden;
+  border: 4px solid var(--w-accent);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .08);
+  font: 900 3.4rem "Fraunces", Georgia, serif;
+  color: var(--w-accent);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+}
+.founder-photo img { width: 100%; height: 100%; object-fit: cover; }
+.founder-text p { margin: 0 0 1rem; line-height: 1.75; }
+.founder-text .founder-sign { margin-top: 1.2rem; color: var(--w-accent); font-weight: 800; font-style: italic; }
+@media (max-width: 700px) {
+  .founder-story-body { flex-direction: column; align-items: center; }
+  .founder-photo { width: 160px; }
+}

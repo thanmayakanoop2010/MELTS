@@ -22,8 +22,10 @@
         <p class="profile-required" role="alert">&#128248; Add a photo of your face to use the team chat. Click the circle above to choose one.</p>
       {% elif needs_photo %}
         <p class="form-help">Your photo, name and role show beside your messages in the team chat.</p>
-      {% else %}
+      {% elif user.role == 'student' %}
         <p class="form-help">Adding a photo is optional for student accounts.</p>
+      {% else %}
+        <p class="form-help">Adding a photo is optional.</p>
       {% endif %}
 
       <div class="profile-fields">
