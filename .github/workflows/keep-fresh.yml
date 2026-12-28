@@ -1,0 +1,48 @@
+# Runs about every 10 minutes:
+#  1. Visits the full MELTS app so Render's free plan doesn't put it to sleep.
+#  2. Saves its public content feed to the "live-data" branch, so the public site
+#     can show current events, team and news even if the app is asleep.
+name: Keep MELTS awake and up to date
+
+on:
+  schedule:
+    - cron: "3-59/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: keep-fresh
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Wake the app and read its public feed
+        run: |
+          curl --fail --silent --show-error --max-time 100 --retry 3 --retry-delay 10 --retry-all-errors \
+            https://melts-cv7k.onrender.com/api/site-info -o feed.json
+          jq -e '(.events | type == "array") and (.news | type == "array") and (.team | type == "object")' feed.json > /dev/null
+          mkdir out
+          jq -S . feed.json > out/site-info.json
+
+      - name: Save it if anything changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git clone --quiet --depth 1 --branch live-data "$remote" old 2>/dev/null \
+             && cmp -s old/site-info.json out/site-info.json; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          # Always one single commit, so removed content doesn't stay in the history.
+          cd out
+          git init --quiet --initial-branch live-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site-info.json
+          git commit --quiet -m "Update public site content"
+          git push --quiet --force "$remote" live-data

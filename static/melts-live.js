@@ -326,19 +326,61 @@
     }
   }
 
-  // Show the last copy right away, then refresh from the app.
+  // 1. Show the last copy this tab saw. 2. Show the saved snapshot, which works even while the
+  // app is asleep. 3. Refresh from the app itself, which always has the newest content.
+  let shown = "";
+  let gotLive = false;
+  let loading = false;
+  let lastLive = 0;
+  let cachedAt = 0;
+
+  function show(info) {
+    const key = JSON.stringify(info);
+    if (key === shown) return; // nothing new: don't redraw what someone is reading
+    shown = key;
+    apply(info);
+  }
+
+  function getJson(url, timeout, options) {
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeout) : 0;
+    return fetch(url, Object.assign({ mode: "cors", signal: controller ? controller.signal : undefined }, options))
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error("bad response"))))
+      .finally(() => clearTimeout(timer));
+  }
+
+  function refresh() {
+    if (loading) return;
+    loading = true;
+    getJson(appUrl + "/api/site-info", 75000, { cache: "no-cache" }) // a sleeping app can take ~1 minute to wake
+      .then((info) => {
+        gotLive = true;
+        lastLive = Date.now();
+        try { sessionStorage.setItem(CACHE_KEY, JSON.stringify(info)); sessionStorage.setItem(CACHE_KEY + "-at", String(lastLive)); } catch (error) { /* ignore */ }
+        show(info);
+      })
+      .catch(() => { /* app asleep or offline: keep what is shown */ })
+      .finally(() => { loading = false; });
+  }
+
   try {
     const cached = JSON.parse(sessionStorage.getItem(CACHE_KEY) || "null");
-    if (cached) apply(cached);
+    if (cached) {
+      show(cached);
+      cachedAt = Number(sessionStorage.getItem(CACHE_KEY + "-at")) || 0;
+    }
   } catch (error) { /* ignore */ }
 
-  const controller = typeof AbortController === "function" ? new AbortController() : null;
-  if (controller) setTimeout(() => controller.abort(), 75000); // the free app can take ~1 minute to wake
-  fetch(appUrl + "/api/site-info", { mode: "cors", signal: controller ? controller.signal : undefined })
-    .then((response) => (response.ok ? response.json() : Promise.reject(new Error("bad response"))))
-    .then((info) => {
-      try { sessionStorage.setItem(CACHE_KEY, JSON.stringify(info)); } catch (error) { /* ignore */ }
-      apply(info);
-    })
-    .catch(() => { /* app asleep or offline: keep the built-in content */ });
+  // The snapshot can be a little behind, so skip it if this tab heard from the app recently.
+  if (window.MELTS_SNAPSHOT_URL && Date.now() - cachedAt > 20 * 60000) {
+    getJson(window.MELTS_SNAPSHOT_URL, 10000)
+      .then((info) => { if (!gotLive) show(info); })
+      .catch(() => { /* no snapshot yet */ });
+  }
+
+  refresh();
+  // Coming back to a tab that was left open: get the newest content again.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && Date.now() - lastLive > 60000) refresh();
+  });
 })();
