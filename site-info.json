@@ -1,0 +1,239 @@
+{
+  "divisions": {
+    "engineering": {
+      "activities": [],
+      "photos": [],
+      "presentations": []
+    },
+    "law": {
+      "activities": [],
+      "photos": [],
+      "presentations": []
+    },
+    "medicine": {
+      "activities": [],
+      "photos": [],
+      "presentations": []
+    },
+    "science": {
+      "activities": [],
+      "photos": [],
+      "presentations": []
+    },
+    "technology": {
+      "activities": [],
+      "photos": [],
+      "presentations": []
+    }
+  },
+  "events": [],
+  "founder": {
+    "imageUrl": "https://melts-cv7k.onrender.com/static/founder.jpg",
+    "paragraphs": [
+      "I started MELTS because I remember feeling like I was constantly falling behind in school, not academically, but in knowing what I wanted to do with my future. It seemed like everyone around me already had a plan, knew what career they wanted to pursue, and had opportunities that helped them explore those interests. Meanwhile, my own exposure to different career paths was limited, and for a long time, I believed engineering was my only realistic option. I didn’t know how many possibilities existed beyond what I saw in my classes or heard about at school.",
+      "I eventually realized that I wasn’t the only student experiencing this uncertainty. Many younger students, especially those without access to expensive extracurricular programs or career exploration opportunities, might never discover interests they didn’t even know they had.",
+      "I created MELTS (Medicine, Engineering, Law, Technology, and Science) to change that. I wanted to build the kind of program I wish I had growing up, one that introduces students to different fields early, encourages curiosity, and shows them that they don’t have to have their entire future figured out to start exploring it."
+    ],
+    "sign": "Thanmaya Kannampuzhayil Anoop, President",
+    "title": "How MELTS Started"
+  },
+  "impact": [
+    {
+      "label": "Students reached",
+      "value": "0"
+    },
+    {
+      "label": "Workshops conducted",
+      "value": "0"
+    },
+    {
+      "label": "Activities developed",
+      "value": "Creating"
+    },
+    {
+      "label": "Volunteers involved",
+      "value": "Welcome"
+    },
+    {
+      "label": "Community partnerships",
+      "value": "Building"
+    }
+  ],
+  "monthlyTheme": "ART",
+  "news": [],
+  "participantsReached": 0,
+  "team": {
+    "departments": {
+      "engineering": [
+        {
+          "department": "Engineering",
+          "imageUrl": "https://melts-cv7k.onrender.com/files/9/whatsapp_image_2026-12-22_at_4.41.59_pm_-_ganga_bang.jpg",
+          "name": "Manaswi Bang",
+          "position": "Department Head",
+          "statement": ""
+        },
+        {
+          "department": "Engineering",
+          "imageUrl": "https://melts-cv7k.onrender.com/files/20/img_1136_-_aarav_nipanikar.jpg",
+          "name": "Aarav Nipanikar",
+          "position": "Activity Coordinator",
+          "statement": ""
+        },
+        {
+          "department": "Engineering",
+          "imageUrl": "https://melts-cv7k.onrender.com/files/24/screenshot_2026-12-23_143941_-_the_greck.jpg",
+          "name": "Palash Chandravanshi",
+          "position": "Activity Coordinator",
+          "statement": ""
+        },
+        {
+          "department": "Engineering",
+          "imageUrl": "https://melts-cv7k.onrender.com/files/25/img_2980_-_tanusree_bollam.jpg",
+          "name": "Tanusree Bollam",
+          "position": "Activity Coordinator",
+          "statement": ""
+        },
+        {
+          "department": "Engineering",
+          "imageUrl": "https://melts-cv7k.onrender.com/files/15/img_20261222_201640_-_meera_sedimbi.jpg",
+          "name": "Meera Manognya Sedimbi",
+          "position": "Curriculam Manager",
+          "statement": ""
+        }
+      ],
+      "law": [
+        {
+          "department": "Law",
+          "imageUrl": "https://melts-cv7k.onrender.com/files/18/img_5856_-_aditi_chauhan.jpg",
+          "name": "Aditi Chauhan",
+          "position": "Activity Coordinator",
+          "statement": ""
+        },
+        {
+          "department": "Law",
+          "imageUrl": "https://melts-cv7k.onrender.com/files/26/img_0558_-_alexander_moreta.jpg",
+          "name": "Alexander Moreta",
+          "position": "Activity Coordinator",
+          "statement": ""
+        }
+      ],
+      "medicine": [
+        {
+          "department": "Medicine",
+          "imageUrl": "https://melts-cv7k.onrender.com/files/14/original_2026-11-28_161147d838fb29b42e_-_isa_ann_nibu.jpg",
+          "name": "Isa Nibu",
+          "position": "Activity Coordinators",
+          "statement": ""
+        },
+        {
+          "department": "Medicine",
+          "imageUrl": "https://melts-cv7k.onrender.com/files/23/image_-_aryan_sharma.jpg",
+          "name": "Aryan Sharma",
+          "position": "Activity Coordinator",
+          "statement": ""
+        },
+        {
+          "department": "Medicine",
+          "imageUrl": "https://melts-cv7k.onrender.com/files/13/img-20260731-wa0021_-_harishthrreyaa_sudalai_prakash.jpg",
+          "name": "Harishthrreyaa Sudalai Prakash",
+          "position": "Curriculum Manager",
+          "statement": ""
+        }
+      ],
+      "science": [
+        {
+          "department": "Science",
+          "imageUrl": "https://melts-cv7k.onrender.com/files/5/100_1965_original_-_annapoorni_palaniappan.jpg",
+          "name": "Annnapoorni Palaniappan",
+          "position": "Department Leader",
+          "statement": ""
+        },
+        {
+          "department": "Science",
+          "imageUrl": "https://melts-cv7k.onrender.com/files/8/img_8999_-_sreenidhi_gottumukkala.jpg",
+          "name": "Sreenidhi Gottumukkala",
+          "position": "Curriculum Manager",
+          "statement": ""
+        },
+        {
+          "department": "Science",
+          "imageUrl": "https://melts-cv7k.onrender.com/files/19/e4cd5d1f-b325-40ae-b773-180199db0bbf_-_karnika_telang.jpg",
+          "name": "Karnika Telang",
+          "position": "Activity Coordinator",
+          "statement": ""
+        },
+        {
+          "department": "Science",
+          "imageUrl": "https://melts-cv7k.onrender.com/files/28/img_3868_-_gowri_ramesh.jpg",
+          "name": "Gowri Ramesh",
+          "position": "Activity Coordinator",
+          "statement": ""
+        }
+      ],
+      "technology": [
+        {
+          "department": "Technology",
+          "imageUrl": "https://melts-cv7k.onrender.com/files/17/file_00000000984881f5933d436981a58db9_-_vishwa_vutla.jpg",
+          "name": "Vishwa Srujay Vutla",
+          "position": "Department Head",
+          "statement": ""
+        },
+        {
+          "department": "Technology",
+          "imageUrl": "https://melts-cv7k.onrender.com/files/16/img_1966_-_saharsh_santhoshkumar.jpg",
+          "name": "Saharsh Santoshkumar",
+          "position": "Activity Coordinator",
+          "statement": ""
+        }
+      ]
+    },
+    "presidents": [
+      {
+        "department": "",
+        "imageUrl": "https://melts-cv7k.onrender.com/files/7/my_pictures_melts.jpg",
+        "name": "Thanmaya Kannampuzhayil Anoop",
+        "position": "President",
+        "statement": ""
+      }
+    ],
+    "vps": [
+      {
+        "department": "",
+        "imageUrl": "https://melts-cv7k.onrender.com/files/22/img_4556_-_sruthi_t.jpg",
+        "name": "Sruthi Thota",
+        "position": "Vice President Of Medicine",
+        "statement": ""
+      },
+      {
+        "department": "",
+        "imageUrl": "https://melts-cv7k.onrender.com/files/27/5d6a2b0e-3131-4199-8308-d9b195693610_-_sai_mokshaa.jpg",
+        "name": "Sai Mokshaa Chindanoor",
+        "position": "Vice President Of Science",
+        "statement": ""
+      },
+      {
+        "department": "",
+        "imageUrl": "https://melts-cv7k.onrender.com/files/11/34190fb5-47ef-42d5-bcef-c90e3bed8275_-_rudransh_thakur.jpg",
+        "name": "Rudransh Thakur",
+        "position": "Vice President Of Tech and Engineering",
+        "statement": ""
+      },
+      {
+        "department": "",
+        "imageUrl": "https://melts-cv7k.onrender.com/files/10/fullsizerender_vsco_-_sambriddhi_regmi.jpg",
+        "name": "Sambriddhi Regmi",
+        "position": "Operations Coordinator",
+        "statement": ""
+      },
+      {
+        "department": "",
+        "imageUrl": "https://melts-cv7k.onrender.com/files/12/img-20261219-wa1166_-_aditri_chauhan.jpg",
+        "name": "Aditri Chauhan",
+        "position": "Vice President Of Law",
+        "statement": ""
+      }
+    ]
+  },
+  "workshopCount": 0,
+  "workshops": []
+}
