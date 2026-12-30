@@ -27,11 +27,11 @@ const divisionData = {
 };
 
 const divisionLook = {
-  medicine: { color: "#4f9cf0", icon: "\u{1FA7A}" },
-  engineering: { color: "#e5487a", icon: "\u2699\uFE0F" },
-  law: { color: "#c8901c", icon: "\u2696\uFE0F" },
-  technology: { color: "#a57ff0", icon: "\u{1F4BB}" },
-  science: { color: "#4aab3c", icon: "\u{1F52C}" }
+  medicine: { color: "#6cb0ff" },
+  engineering: { color: "#ff7185" },
+  law: { color: "#f2b347" },
+  technology: { color: "#bf92ff" },
+  science: { color: "#8fdc72" }
 };
 
 const BLS_BASE = "https://www.bls.gov/ooh/";
@@ -72,7 +72,7 @@ function createCareerCard(career, slug) {
 
   const top = document.createElement("div");
   top.className = "career-tile-top";
-  top.appendChild(createTextElement("span", "career-tile-badge", look.icon + " " + divisionData[slug].name));
+  top.appendChild(createTextElement("span", "career-tile-badge", divisionData[slug].name));
   const heart = document.createElement("button");
   heart.type = "button";
   heart.className = "heart-button";
@@ -88,14 +88,13 @@ function createCareerCard(career, slug) {
   const stats = document.createElement("div");
   stats.className = "career-tile-stats";
   [
-    ["\u23F3", "Time to get there", career.time],
-    ["\u{1F393}", "Education needed", career.education],
-    ["\u{1F4B0}", "Median pay (U.S.)", career.pay]
-  ].forEach(([icon, label, value]) => {
+    ["Time to get there", career.time],
+    ["Education needed", career.education],
+    ["Median pay (U.S.)", career.pay]
+  ].forEach(([label, value]) => {
     if (!value) return;
     const stat = document.createElement("div");
     stat.className = "career-stat";
-    stat.appendChild(createTextElement("span", "career-stat-icon", icon));
     const text = document.createElement("div");
     text.appendChild(createTextElement("span", "career-stat-label", label));
     text.appendChild(createTextElement("span", "career-stat-value", value));
@@ -211,7 +210,7 @@ if (division) {
     if (description) description.setAttribute("content", seoDescription);
   }
   page.style.setProperty("--div-color", look.color);
-  document.getElementById("division-icon").textContent = look.icon;
+  document.getElementById("division-icon").textContent = division.name[0];
   // The Flask app fills these from the database; the static copy fills them here.
   const fill = (elementId, value) => {
     const element = document.getElementById(elementId);

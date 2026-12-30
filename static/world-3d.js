@@ -1,10 +1,9 @@
 // MELTS 3D world: a cozy study room with a window onto the cosmos, a day/night
-// toggle, and tilting 3D cards. The UI works even if WebGL or the CDN is missing;
+// toggle. The UI works even if WebGL or the CDN is missing;
 // the page then keeps the existing cosmic background.
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 const root = document.documentElement;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
 const currentTheme = () => (root.dataset.theme === 'day' ? 'day' : 'night');
 
 /* ---------- Day / night toggle ---------- */
@@ -46,32 +45,6 @@ function buildToggle() {
     document.body.appendChild(toggle);
   }
   setTheme(currentTheme());
-}
-
-/* ---------- Tilting 3D cards ---------- */
-const TILT_SELECTOR = [
-  '.info-card', '.feature-item', '.panel-card', '.stat-card', '.member-card',
-  '.department-card', '.impact-stat', '.impact-secondary article', '.involved-card',
-].join(',');
-
-function enableTilt() {
-  document.addEventListener('pointermove', (event) => {
-    if (!finePointer.matches || reduceMotion.matches) return;
-    const card = event.target.closest(TILT_SELECTOR);
-    if (!card) return;
-    const rect = card.getBoundingClientRect();
-    const x = (event.clientX - rect.left) / rect.width;
-    const y = (event.clientY - rect.top) / rect.height;
-    card.style.setProperty('--ry', `${((x - 0.5) * 12).toFixed(2)}deg`);
-    card.style.setProperty('--rx', `${((0.5 - y) * 10).toFixed(2)}deg`);
-    card.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`);
-    card.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
-  });
-  document.addEventListener('pointerout', (event) => {
-    const card = event.target.closest(TILT_SELECTOR);
-    if (!card || card.contains(event.relatedTarget)) return;
-    ['--rx', '--ry', '--mx', '--my'].forEach((name) => card.style.removeProperty(name));
-  });
 }
 
 /* ---------- The 3D room ---------- */
@@ -668,5 +641,4 @@ function revealCurrentNavItem() {
 
 buildToggle();
 revealCurrentNavItem();
-enableTilt();
 buildWorld();

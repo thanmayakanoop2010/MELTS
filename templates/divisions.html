@@ -2,22 +2,21 @@
 {% block title %}MELTS | Divisions{% endblock %}
 {% block content %}
 <section class="page-shell">
-  <p class="monthly-theme"><span class="monthly-theme-label">Our monthly theme is:</span> <span class="monthly-theme-value">{{ monthly_theme or 'Coming soon' }}</span>{% if is_officer %} <a class="monthly-theme-edit-btn" href="{{ url_for('edit_monthly_theme') }}" title="Change the monthly theme">&#9998; Edit</a>{% endif %}</p>
+  <p class="monthly-theme"><span class="monthly-theme-label">This month&rsquo;s theme:</span> <span class="monthly-theme-value">{{ monthly_theme or 'Coming soon' }}</span>{% if is_officer %} <a class="monthly-theme-edit-btn" href="{{ url_for('edit_monthly_theme') }}" title="Change the monthly theme">&#9998; Edit</a>{% endif %}</p>
   <div class="section-header">
-    <p class="eyebrow">our divisions</p>
-    <h1>The MELTS fields</h1>
+    <h1>The five MELTS fields</h1>
   </div>
   {% if content and content.content %}
     <p class="page-intro">{{ content.content }}</p>
   {% endif %}
-  <div class="card-grid five-up">
+  <div class="field-grid">
     {% for division in divisions %}
-      <article class="info-card">
-        <span class="badge badge-{{ division.slug }}">{{ division.name }}</span>
-        <h3>{{ division.headline }}</h3>
+      <a class="field-card field-{{ division.slug }}" href="{{ url_for('division_detail', slug=division.slug) }}">
+        <span class="field-letter" aria-hidden="true">{{ division.name[0] }}</span>
+        <h2>{{ division.name }}</h2>
         <p>{{ division.summary }}</p>
-        <a class="text-link" href="{{ url_for('division_detail', slug=division.slug) }}">Open division <span>→</span></a>
-      </article>
+        <span class="field-more">See careers</span>
+      </a>
     {% endfor %}
   </div>
 </section>

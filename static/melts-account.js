@@ -59,7 +59,6 @@
     dialog.setAttribute("aria-labelledby", "melts-login-title");
     dialog.innerHTML = `
       <div class="melts-login-card">
-        <div class="melts-login-icon" aria-hidden="true"></div>
         <h2 id="melts-login-title"></h2>
         <p class="melts-login-text"></p>
         <div class="melts-login-actions">
@@ -83,14 +82,12 @@
 
   function showLoginPrompt(options) {
     const opts = Object.assign({
-      icon: "\u2665",
       title: "Log in to favorite careers",
       text: "Make a free MELTS account so you can heart careers and find them again later in My List.",
       skip: "Not now"
     }, options || {});
     if (!dialog) buildDialog();
     lastFocus = document.activeElement;
-    dialog.querySelector(".melts-login-icon").textContent = opts.icon;
     dialog.querySelector("#melts-login-title").textContent = opts.title;
     dialog.querySelector(".melts-login-text").textContent = config.mode === "server"
       ? opts.text
@@ -109,7 +106,6 @@
     if (!link || config.loggedIn) return;
     event.preventDefault();
     showLoginPrompt({
-      icon: "\u{1F496}",
       title: "Log in to see My List",
       text: "My List keeps the careers you hearted. Log in or sign up to see yours.",
       skip: "Not now"

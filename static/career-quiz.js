@@ -8,15 +8,15 @@
 
   /* ---------- Departments ---------- */
   const DEPTS = {
-    M: { name: 'Medicine', slug: 'medicine', color: '#4f9cf0', icon: '🩺',
+    M: { name: 'Medicine', slug: 'medicine', color: '#6cb0ff', icon: '🩺',
       why: 'you like caring for others and keeping people and animals healthy' },
-    E: { name: 'Engineering', slug: 'engineering', color: '#e5487a', icon: '⚙️',
+    E: { name: 'Engineering', slug: 'engineering', color: '#ff7185', icon: '⚙️',
       why: 'you like building, fixing, and designing things that work' },
-    L: { name: 'Law', slug: 'law', color: '#c8901c', icon: '⚖️',
+    L: { name: 'Law', slug: 'law', color: '#f2b347', icon: '⚖️',
       why: 'you care about fairness, rules, and standing up for people' },
-    T: { name: 'Technology', slug: 'technology', color: '#a57ff0', icon: '💻',
+    T: { name: 'Technology', slug: 'technology', color: '#bf92ff', icon: '💻',
       why: 'you like computers, coding, and inventing with technology' },
-    S: { name: 'Science', slug: 'science', color: '#4aab3c', icon: '🔬',
+    S: { name: 'Science', slug: 'science', color: '#8fdc72', icon: '🔬',
       why: 'you are curious about how nature and the universe work' },
   };
   const ORDER = ['M', 'E', 'L', 'T', 'S'];
@@ -422,7 +422,6 @@
       sessionStorage.setItem(ASKED_KEY, "1");
     } catch (error) { /* ignore */ }
     account.showLoginPrompt({
-      icon: "\u{1F4BE}",
       title: "Log in to save your results?",
       text: "Log in or sign up to keep your quiz results and career matches in your MELTS account. Or just take the quiz without saving.",
       skip: "Continue without saving"
@@ -608,10 +607,10 @@
       <div class="quiz-results" style="--top:${T.color};--second:${S2.color}">
         <div class="quiz-card result-hero">
           <p class="eyebrow">your MELTS match</p>
-          <div class="result-icon" aria-hidden="true">${T.icon}</div>
+          <div class="result-icon" aria-hidden="true">${T.name[0]}</div>
           <h2>${tied ? `${T.name} and ${S2.name}` : T.name}</h2>
           <p class="quiz-lead">${tied ? `You matched ${T.name} and ${S2.name} equally. That's a great mix!` : `Your answers fit ${T.name} the most.`}</p>
-          <p class="result-second"><strong>Your other interests:</strong> <span class="dept-chip" style="--dept:${S2.color}">${S2.icon} ${S2.name}</span></p>
+          <p class="result-second"><strong>Your other interests:</strong> <span class="dept-chip" style="--dept:${S2.color}">${S2.name}</span></p>
         </div>
 
         <div class="quiz-card">
@@ -619,7 +618,7 @@
           <ul class="score-chart" aria-label="Points for each MELTS department">
             ${ranked.map((d) => `
               <li title="${DEPTS[d].name}: ${totals[d]} points">
-                <span class="score-label">${DEPTS[d].icon} ${DEPTS[d].name}</span>
+                <span class="score-label">${DEPTS[d].name}</span>
                 <span class="score-track"><span class="score-bar" style="--dept:${DEPTS[d].color};width:${(totals[d] / max) * 100}%"></span></span>
                 <span class="score-value">${totals[d]} ${totals[d] === 1 ? 'pt' : 'pts'}</span>
               </li>`).join('')}
@@ -653,7 +652,7 @@
           <div class="explore-grid">
             ${[top, second].map((d) => `
               <div class="explore-col" style="--dept:${DEPTS[d].color}">
-                <h4>${DEPTS[d].icon} ${DEPTS[d].name}</h4>
+                <h4>${DEPTS[d].name}</h4>
                 <ul>${EXPLORE[d][level].map((item) => `<li>${esc(item)}</li>`).join('')}</ul>
                 <a class="text-link" href="${divisionUrl}${DEPTS[d].slug}">Visit MELTS ${DEPTS[d].name} <span aria-hidden="true">→</span></a>
               </div>`).join('')}
@@ -685,7 +684,6 @@
       stashPending(result);
       const loginButton = app.querySelector("[data-save-login]");
       if (loginButton) loginButton.addEventListener("click", () => account && account.showLoginPrompt({
-        icon: "\u{1F4BE}",
         title: "Save your quiz results",
         text: "Log in or sign up and we\u2019ll save these results to your MELTS account.",
         skip: "Not now"

@@ -3,24 +3,15 @@
 {% block body_class %}entrance-page{% endblock %}
 {% block content %}
 <section class="entrance-screen" aria-label="MELTS universe welcome">
-  <div class="entrance-stars" aria-hidden="true">
-    <span class="spark spark-one">✦</span>
-    <span class="spark spark-two">✧</span>
-    <span class="spark spark-three">✦</span>
-    <span class="spark spark-four">✧</span>
-    <span class="spark spark-five">✦</span>
-    <span class="spark spark-six">✧</span>
-  </div>
 
   <header class="entrance-copy">
-    <h1>WELCOME, EXPLORER!</h1>
+    <h1>Find a career you didn&rsquo;t know existed</h1>
   </header>
 
   <div class="entrance-logo-wrap">
-    <div class="logo-aura" aria-hidden="true"></div>
     <div class="logo-art">
       <img class="entrance-logo" src="{{ url_for('static', filename='melts-logo.webp') }}" alt="MELTS: Medicine, Engineering, Law, Technology, and Science">
-      <a class="find-yourself-button" href="{{ url_for('career_quiz') }}"><span aria-hidden="true">✨</span> Take the Quiz</a>
+      <a class="find-yourself-button" href="{{ url_for('career_quiz') }}">Take the career quiz</a>
       <div class="m-stethoscope" aria-hidden="true">
         <img src="{{ url_for('static', filename='melts-stethoscope.webp') }}" alt="">
         <svg class="stethoscope-heart" viewBox="0 0 64 64">
@@ -159,16 +150,13 @@
   </div>
 
   <div class="entrance-bottom">
-    <p class="destination-prompt">Choose your next destination and discover the world of MELTS.</p>
+    <p class="destination-prompt">Or look around</p>
     <nav class="destination-nav" aria-label="MELTS destinations">
-      <a class="destination-button home-button" href="{{ url_for('home') }}">HOME</a>
-      <a class="destination-button about-button" href="{{ url_for('about') }}">ABOUT</a>
-      <a class="destination-button melts-button" href="{{ url_for('divisions') }}">
-        <span class="melts-star" aria-hidden="true">★</span>
-        <span>M.E.L.T.S.</span>
-      </a>
-      <a class="destination-button team-button" href="{{ url_for('team_page') }}">OUR TEAM</a>
-      <a class="destination-button impact-button" href="{{ url_for('impact') }}">IMPACT</a>
+      <a class="destination-button home-button" href="{{ url_for('home') }}">Home</a>
+      <a class="destination-button about-button" href="{{ url_for('about') }}">About</a>
+      <a class="destination-button melts-button" href="{{ url_for('divisions') }}">Explore the fields</a>
+      <a class="destination-button team-button" href="{{ url_for('team_page') }}">Our team</a>
+      <a class="destination-button impact-button" href="{{ url_for('impact') }}">Impact</a>
     </nav>
   </div>
 </section>

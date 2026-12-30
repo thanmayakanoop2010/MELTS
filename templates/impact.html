@@ -2,8 +2,7 @@
 {% block title %}MELTS | Impact &amp; Workshops{% endblock %}
 {% block content %}
 <section class="page-shell impact-page">
-  <p class="eyebrow">Impact Observatory</p>
-  <h1>Growing curiosity, one learner at a time.</h1>
+  <h1>What MELTS has done so far</h1>
   <p class="page-intro">MELTS is building a student-led community focused on access, hands-on learning, and meaningful educational experiences.</p>
   <div class="impact-grid">
     {% for item in statistics %}
@@ -15,8 +14,7 @@
 <section class="page-shell" id="workshops" aria-labelledby="workshops-title">
   <div class="section-header">
     <div>
-      <p class="eyebrow">workshops &amp; outreach</p>
-      <h2 id="workshops-title">Learning experiences designed for real engagement.</h2>
+      <h2 id="workshops-title">Workshops and outreach</h2>
     </div>
     {% if is_officer %}
       <a class="button button-primary" href="{{ url_for('manage_workshops') }}">Add workshop</a>
@@ -40,7 +38,7 @@
   </div>
 
   <div class="section-header partnership-list-heading">
-    <div><p class="eyebrow">learn together</p><h3>Workshops</h3></div>
+    <div><h3>Workshop list</h3></div>
   </div>
   <div class="card-grid three-up">
     {% for workshop in workshops %}
